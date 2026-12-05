@@ -1,0 +1,532 @@
+{
+ "app": "contrapunctus",
+ "v": 1,
+ "div": 53,
+ "colour": true,
+ "timbre": "pure",
+ "root": 0,
+ "scale": "all~250",
+ "bars": 8,
+ "stepsPerBar": 8,
+ "harmonic": "bar",
+ "tempo": 122,
+ "tension": 0.87,
+ "lamC": 0.3571,
+ "lamV": 0.23,
+ "take": "bold",
+ "choice": {
+  "mode": "scored",
+  "preset": "custom",
+  "chord": {
+   "favour": 0.7,
+   "smooth": 1.3,
+   "still": true
+  },
+  "voice": {
+   "favour": 1.4,
+   "step": 0.3,
+   "shape": 0.9,
+   "harm": 1.5,
+   "contrary": 0.15,
+   "root": true
+  },
+  "variety": 0.32,
+  "seed": 1,
+  "micro": 20,
+  "leap": 250,
+  "resolve": 2.55,
+  "ear": {
+   "vmotion": 0.2,
+   "vlean": 0.7,
+   "cmotion": 0.15,
+   "clean": 0.1,
+   "frame": 1.45,
+   "memory": 0.2,
+   "aim": 0.1,
+   "hold": 0.85
+  }
+ },
+ "extended": true,
+ "walkingBass": true,
+ "arp": "none",
+ "tuning": "equal",
+ "profiles": {
+  "chord": {
+   "d": {
+    "w": 0.62,
+    "minAff": 0,
+    "aff": [
+     0.571,
+     0.442,
+     0.304,
+     0.222,
+     0.127,
+     0.06,
+     0.048,
+     0.091,
+     0.114,
+     0.145,
+     0.285,
+     0.407,
+     0.513,
+     0.54,
+     0.66,
+     0.514,
+     0.53,
+     0.704,
+     0.559,
+     0.603,
+     0.446,
+     0.326,
+     0.408,
+     0.318,
+     0.263,
+     0.164,
+     0.126,
+     0.233,
+     0.381,
+     0.614,
+     0.739,
+     0.949,
+     0.76,
+     0.49,
+     0.361,
+     0.212,
+     0.235,
+     0.176,
+     0.171,
+     0.22,
+     0.18,
+     0.237,
+     0.312,
+     0.48,
+     0.581,
+     0.567,
+     0.455,
+     0.241,
+     0.165,
+     0.127,
+     0.222,
+     0.304,
+     0.442
+    ],
+    "allow": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   },
+   "tauDir": {
+    "w": 0.2,
+    "minAff": 0,
+    "aff": [
+     0,
+     1,
+     0.8
+    ],
+    "allow": [
+     true,
+     true,
+     true
+    ]
+   },
+   "tauMag": {
+    "w": 1,
+    "minAff": 0,
+    "aff": [
+     1,
+     0.5,
+     0.35
+    ],
+    "allow": [
+     true,
+     true,
+     true
+    ]
+   },
+   "rho": {
+    "w": 0.18,
+    "minAff": 0,
+    "aff": [
+     1,
+     0.5,
+     0,
+     0.5
+    ],
+    "allow": [
+     true,
+     true,
+     true,
+     true
+    ]
+   },
+   "eta": {
+    "w": 0.89,
+    "minAff": 0,
+    "aff": [
+     0.5,
+     1,
+     1
+    ],
+    "allow": [
+     true,
+     true,
+     true
+    ]
+   }
+  },
+  "voice": {
+   "kappa": {
+    "w": 1.5,
+    "minAff": 0,
+    "aff": [
+     0.3,
+     1,
+     1
+    ],
+    "allow": [
+     true,
+     true,
+     true
+    ]
+   },
+   "mu": {
+    "w": 1.35,
+    "minAff": 0,
+    "aff": [
+     0,
+     0.4,
+     0.95,
+     0.1,
+     0
+    ],
+    "allow": [
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   },
+   "phi": {
+    "w": 1.5,
+    "minAff": 0,
+    "aff": [
+     0.05,
+     0.5,
+     1
+    ],
+    "allow": [
+     true,
+     true,
+     true
+    ]
+   },
+   "sigma": {
+    "w": 0.49,
+    "minAff": 0,
+    "aff": [
+     1,
+     1
+    ],
+    "allow": [
+     true,
+     true
+    ]
+   },
+   "gamma": {
+    "w": 0.85,
+    "minAff": 0,
+    "aff": [
+     0.2,
+     0.2,
+     0.7,
+     0.7,
+     1,
+     1,
+     0.7,
+     0.7
+    ],
+    "allow": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   },
+   "rough": {
+    "w": 1.5,
+    "minAff": 0,
+    "aff": [
+     1,
+     0.85,
+     0.55,
+     0.2,
+     0
+    ],
+    "allow": [
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   }
+  }
+ },
+ "cellFlips": {
+  "chord": {},
+  "voice": {}
+ },
+ "seed": {
+  "chordIdx": 0,
+  "eta": 1,
+  "prev2Idx": -1,
+  "voice": [
+   null,
+   null,
+   null
+  ]
+ },
+ "anchors": {},
+ "pins": {},
+ "notePins": {},
+ "barOverrides": {},
+ "touched": [
+  true,
+  true,
+  true
+ ],
+ "onsets": [
+  "0010100110111010101000100010001110111010111001101010101000011010",
+  "1000100111011000100011001001000010111100100010001000101010001000",
+  "1010101010110100100001001000101010010000101000001001010010001000"
+ ],
+ "voiceEnv": [
+  {
+   "a": 0.01,
+   "d": 0.085,
+   "s": 0.55,
+   "r": 0.3,
+   "gateRatio": 0.92
+  },
+  {
+   "a": 0.022,
+   "d": 0.12,
+   "s": 0.66,
+   "r": 0.42,
+   "gateRatio": 0.98
+  },
+  {
+   "a": 0.016,
+   "d": 0.16,
+   "s": 0.72,
+   "r": 0.55,
+   "gateRatio": 0.9
+  }
+ ],
+ "noteEnv": {},
+ "envBank": [
+  {
+   "name": "Pluck",
+   "a": 0.004,
+   "d": 0.12,
+   "s": 0.1,
+   "r": 0.25,
+   "gateRatio": 0.5
+  },
+  {
+   "name": "Pad",
+   "a": 0.3,
+   "d": 0.5,
+   "s": 0.85,
+   "r": 1.1,
+   "gateRatio": 1
+  },
+  {
+   "name": "Organ",
+   "a": 0.012,
+   "d": 0.04,
+   "s": 1,
+   "r": 0.06,
+   "gateRatio": 0.98
+  },
+  {
+   "name": "Bell",
+   "a": 0.002,
+   "d": 1.4,
+   "s": 0,
+   "r": 1.6,
+   "gateRatio": 1
+  },
+  {
+   "name": "Staccato",
+   "a": 0.005,
+   "d": 0.05,
+   "s": 0.45,
+   "r": 0.1,
+   "gateRatio": 0.28
+  },
+  {
+   "name": "Legato",
+   "a": 0.06,
+   "d": 0.1,
+   "s": 0.8,
+   "r": 0.45,
+   "gateRatio": 1.12
+  }
+ ],
+ "envBrush": -1,
+ "notePreset": {},
+ "vetoChord": {},
+ "vetoNote": {},
+ "stepIntent": {},
+ "stepStyle": {},
+ "beatMotifs": [
+  {
+   "mode": "converge",
+   "partner": 2,
+   "strength": 1
+  },
+  {
+   "mode": "free",
+   "partner": 0,
+   "strength": 1
+  },
+  {
+   "mode": "free",
+   "partner": 0,
+   "strength": 1
+  }
+ ],
+ "noteIntent": {},
+ "chordSrc": {
+  "mode": "found",
+  "size": 3,
+  "floor": 0.5,
+  "per": 3
+ },
+ "view": {
+  "set": "chord",
+  "seqBars": 0,
+  "show": {
+   "tails": true,
+   "ghosts": true,
+   "sounding": true
+  },
+  "proj": {
+   "chord": {
+    "preset": "cost",
+    "basis": {
+     "d": [
+      10.415094339622641,
+      0
+     ],
+     "tauDir": [
+      35.2,
+      0
+     ],
+     "tauMag": [
+      0,
+      -64
+     ],
+     "rho": [
+      3.169811320754717,
+      0
+     ],
+     "eta": [
+      0,
+      13
+     ]
+    },
+    "cyclic": {},
+    "rows": "d"
+   },
+   "voice": {
+    "preset": "grid",
+    "basis": {
+     "kappa": [
+      240,
+      0
+     ],
+     "mu": [
+      0,
+      -70
+     ],
+     "phi": [
+      80,
+      0
+     ],
+     "sigma": [
+      0,
+      -35
+     ],
+     "gamma": [
+      10,
+      0
+     ],
+     "rough": [
+      0,
+      -7
+     ]
+    },
+    "cyclic": {},
+    "rows": "mu"
+   }
+  }
+ }
+}
