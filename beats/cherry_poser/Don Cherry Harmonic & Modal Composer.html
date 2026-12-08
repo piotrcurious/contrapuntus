@@ -1,0 +1,1346 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Don Cherry Harmonic & Modal Composer</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+
+    :root {
+      color-scheme: dark;
+    }
+
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #0b0e14;
+      color: #e6edf7;
+      margin: 0;
+      padding: 0;
+      overflow-x: hidden;
+    }
+
+    .mono {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    }
+
+    #gl-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+      touch-action: none;
+    }
+
+    #gl-canvas:active {
+      cursor: grabbing;
+    }
+
+    /* Custom subtle range input styling */
+    input[type="range"] {
+      accent-color: #f59e0b;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-[#0b0e14] text-slate-100">
+  <!-- Top Bar -->
+  <header class="border-b border-slate-800/80 bg-[#101520]/95 backdrop-blur px-4 py-3 sm:px-6">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-amber-500/15 border border-amber-400/30 flex items-center justify-center text-amber-300 font-bold mono">
+          fₙ
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-semibold tracking-tight text-white">
+            Don Cherry Acoustic &amp; Harmonic Composer
+          </h1>
+          <p class="text-xs text-slate-400">
+            Harmonic Series (fₙ = n·f₁), Drone/Modal Cells &amp; Pocket-Cornet Shape Phrasing
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 sm:gap-3">
+        <button
+          id="btn-audio-toggle"
+          type="button"
+          class="px-4 py-2 rounded-xl text-sm font-medium bg-amber-500 hover:bg-amber-400 text-slate-950 transition shadow-sm flex items-center gap-2 cursor-pointer"
+        >
+          <span id="audio-indicator" class="inline-block w-2 h-2 rounded-full bg-slate-950"></span>
+          <span id="audio-btn-label">Start Audio Engine</span>
+        </button>
+
+        <button
+          id="btn-seq-toggle"
+          type="button"
+          class="px-3.5 py-2 rounded-xl text-sm font-medium bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700 transition cursor-pointer"
+        >
+          ▶ Play Shape Loop
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Status Banner (replaces alert/confirm) -->
+  <div id="status-banner" class="hidden max-w-7xl w-full mx-auto px-4 sm:px-6 pt-3">
+    <div id="status-banner-inner" class="rounded-xl px-4 py-2.5 text-xs sm:text-sm border flex items-center justify-between gap-2">
+      <span id="status-message"></span>
+      <button id="status-close" type="button" class="text-xs opacity-75 hover:opacity-100 px-2 py-0.5 cursor-pointer">✕</button>
+    </div>
+  </div>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-4 grid grid-cols-1 lg:grid-cols-12 gap-4">
+    <!-- Left / Primary Column: 3D WebGL Acoustic Scene & Partial Matrix -->
+    <section class="lg:col-span-7 flex flex-col gap-4">
+      <!-- 3D WebGL Canvas Card -->
+      <div class="rounded-2xl bg-[#111724] border border-slate-800/90 overflow-hidden shadow-xl flex flex-col">
+        <div class="px-4 py-2.5 border-b border-slate-800/80 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
+          <div class="flex items-center gap-2">
+            <span class="font-medium text-slate-200">3D Harmonic Partial Lattice</span>
+            <span>•</span>
+            <span>Drag to orbit, scroll to zoom</span>
+          </div>
+          <div class="flex items-center gap-3 mono">
+            <span id="hud-f1">F1: 110.0 Hz (A2)</span>
+            <span id="hud-active-n" class="text-amber-300">n = 1 (110.0 Hz)</span>
+          </div>
+        </div>
+
+        <div class="relative w-full h-[320px] sm:h-[380px] bg-[#090d14]">
+          <canvas id="gl-canvas"></canvas>
+          <div class="pointer-events-none absolute bottom-3 left-3 right-3 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-300/90">
+            <div class="bg-slate-950/75 backdrop-blur-sm border border-slate-800/80 rounded-lg px-2.5 py-1 mono">
+              Ring 1..12: Harmonics fₙ = n·f₁ • Height &amp; glow = live synthesis energy
+            </div>
+            <button
+              id="btn-reset-cam"
+              type="button"
+              class="pointer-events-auto bg-slate-950/80 hover:bg-slate-900 border border-slate-700/80 text-slate-200 rounded-lg px-2.5 py-1 text-[11px] transition cursor-pointer"
+            >
+              Reset View
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Interactive Harmonic Partials (n = 1..12) -->
+      <div class="rounded-2xl bg-[#111724] border border-slate-800/90 p-4 shadow-lg">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div>
+            <h2 class="text-sm font-semibold text-white">Natural Harmonic Series (n = 1 to 12)</h2>
+            <p class="text-xs text-slate-400">
+              Click or tap any partial to articulate with the Pocket Cornet voice; toggle drone locks below.
+            </p>
+          </div>
+          <div class="text-xs text-amber-300/90 mono" id="selected-partial-readout">
+            Partial n=1 • 110.0 Hz • 0¢ vs 12-TET
+          </div>
+        </div>
+
+        <div id="partials-grid" class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-2">
+          <!-- Populated dynamically by JS -->
+        </div>
+      </div>
+
+      <!-- Step / "Shape" Sequencer -->
+      <div class="rounded-2xl bg-[#111724] border border-slate-800/90 p-4 shadow-lg">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div>
+            <h2 class="text-sm font-semibold text-white">Melodic "Shape" Cell Sequencer (8 Steps)</h2>
+            <p class="text-xs text-slate-400">
+              Short vocal/cornet motifs cycling over a sustained drone—inspired by Don Cherry's theme cells &amp; <em>Organic Music</em>.
+            </p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <label class="text-xs text-slate-400 flex items-center gap-1.5">
+              <span>Preset:</span>
+              <select
+                id="shape-preset"
+                class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-xs text-slate-100 focus:outline-none focus:border-amber-400"
+              >
+                <option value="organic">Organic Pentatonic Cell</option>
+                <option value="overtone">Brass Overtone Fanfare</option>
+                <option value="malkauns">Modal / Drone Ascent</option>
+                <option value="pocket">Pocket Cornet Call &amp; Bend</option>
+              </select>
+            </label>
+
+            <button
+              id="btn-clear-seq"
+              type="button"
+              class="px-2.5 py-1 rounded-lg text-xs bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition cursor-pointer"
+            >
+              Rest All
+            </button>
+          </div>
+        </div>
+
+        <div id="sequencer-steps" class="grid grid-cols-4 sm:grid-cols-8 gap-2">
+          <!-- Populated dynamically by JS -->
+        </div>
+
+        <div class="mt-3 pt-3 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-3 text-xs">
+          <div class="flex items-center gap-2">
+            <span class="text-slate-400">Step Partial (n):</span>
+            <div id="step-n-selector" class="flex flex-wrap gap-1"></div>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <label for="tempo-slider" class="text-slate-400">Pulse:</label>
+            <input id="tempo-slider" type="range" min="55" max="180" value="104" class="w-24 cursor-pointer" />
+            <span id="tempo-label" class="mono text-amber-300 w-16 text-right">104 BPM</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right Column: Acoustic Synthesis Controls & Grounded Musical Notes -->
+    <aside class="lg:col-span-5 flex flex-col gap-4">
+      <!-- Fundamental, Drone & Scale Anchors -->
+      <div class="rounded-2xl bg-[#111724] border border-slate-800/90 p-4 shadow-lg space-y-4">
+        <h2 class="text-sm font-semibold text-white">Fundamental, Drone &amp; Modal Anchors</h2>
+
+        <!-- Fundamental F1 -->
+        <div>
+          <div class="flex justify-between text-xs mb-1">
+            <label for="f1-slider" class="text-slate-300 font-medium">Fundamental Pitch (F₁)</label>
+            <span id="f1-label" class="mono text-amber-300">110.0 Hz (A2)</span>
+          </div>
+          <input id="f1-slider" type="range" min="65.41" max="220.0" step="0.01" value="110.0" class="w-full cursor-pointer" />
+          <div class="flex justify-between text-[11px] text-slate-500 mono mt-0.5">
+            <span>C2 (65.4 Hz)</span>
+            <span>G2 (98.0 Hz)</span>
+            <span>A2 (110 Hz)</span>
+            <span>A3 (220 Hz)</span>
+          </div>
+        </div>
+
+        <!-- Drone Toggle & Timbre -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+          <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-3">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-medium text-slate-200">Drone / String Bed</span>
+              <button
+                id="btn-drone-toggle"
+                type="button"
+                class="px-2.5 py-1 rounded-lg text-xs font-medium bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 cursor-pointer"
+              >
+                Active
+              </button>
+            </div>
+            <label class="block text-[11px] text-slate-400 mb-1">Drone Harmonics (n)</label>
+            <div class="flex flex-wrap gap-1.5" id="drone-partials-toggles">
+              <!-- n=1, 2, 3, 5 toggles -->
+            </div>
+          </div>
+
+          <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-3 flex flex-col justify-between">
+            <div>
+              <label for="modal-filter" class="block text-xs font-medium text-slate-200 mb-1.5">
+                Modal / Pentatonic Filter
+              </label>
+              <select
+                id="modal-filter"
+                class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-amber-400"
+              >
+                <option value="all">All Harmonics (n = 1..12)</option>
+                <option value="pentatonic">Major Pentatonic-ish (n = 1,2,3,5,8,9,10)</option>
+                <option value="b7_modal">Mixolydian / b7 Color (n = 1,2,3,5,7,9,10)</option>
+                <option value="overtone_core">Brass Core (n = 1,2,3,4,5,6,8)</option>
+              </select>
+            </div>
+            <button
+              id="btn-pluck-string"
+              type="button"
+              class="mt-2.5 w-full py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-amber-200 border border-slate-700 transition cursor-pointer"
+            >
+              Pluck Ngoni / Tanpura Transient
+            </button>
+          </div>
+        </div>
+
+        <!-- Pocket Cornet Articulation Controls -->
+        <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-3 space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-medium text-slate-200">Pocket Cornet Articulation &amp; Shape</span>
+            <span class="text-[11px] text-slate-400 mono">Saw + Formant + Lip Bend</span>
+          </div>
+
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <label for="bend-slider" class="text-slate-400">Lip Inflection / Pitch Bend</label>
+              <span id="bend-label" class="mono text-slate-200">+28 cents</span>
+            </div>
+            <input id="bend-slider" type="range" min="0" max="120" step="1" value="28" class="w-full cursor-pointer" />
+          </div>
+
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <label for="brightness-slider" class="text-slate-400">Brass / Breath Cutoff</label>
+              <span id="brightness-label" class="mono text-slate-200">1,850 Hz</span>
+            </div>
+            <input id="brightness-slider" type="range" min="500" max="4200" step="25" value="1850" class="w-full cursor-pointer" />
+          </div>
+
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <label for="drone-level-slider" class="text-slate-400">Drone Level</label>
+              <span id="drone-level-label" class="mono text-slate-200">28%</span>
+            </div>
+            <input id="drone-level-slider" type="range" min="0" max="70" step="1" value="28" class="w-full cursor-pointer" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Grounded Musical & Acoustic Note -->
+      <div class="rounded-2xl bg-[#111724] border border-slate-800/90 p-4 shadow-lg space-y-2.5 text-xs leading-relaxed text-slate-300">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-semibold text-white">Musical &amp; Acoustic Grounding</h2>
+          <span class="px-2 py-0.5 rounded-md bg-slate-800 text-slate-300 mono text-[11px]">Acoustics</span>
+        </div>
+        <p class="text-slate-400">
+          While terms like "harmonologics" are often used loosely or esoterically online, Don Cherry's documented practice rests on concrete musical and acoustic principles:
+        </p>
+        <ul class="space-y-1.5 text-slate-300 list-disc pl-4">
+          <li>
+            <strong class="text-white">Harmonic Series vs. 12-TET:</strong> Overtones follow <span class="mono text-amber-300">fₙ = n·f₁</span>. For example, the 7th harmonic (7:4) sits ~31¢ flatter than a 12-TET minor seventh, and the 11th (~552¢) falls between a fourth and tritone—giving brass and overtone playing distinct tension and color.
+          </li>
+          <li>
+            <strong class="text-white">Drones &amp; Modal/Pentatonic Cells:</strong> From his 1960s work with Ornette Coleman, John Coltrane, and Albert Ayler to <em>Organic Music</em>, <em>Brown Rice</em>, and <em>Codona</em>, Cherry emphasized drones, plucked/sustained textures (tanpura, <em>doussn'gouni</em>, berimbau), and compact melodic cells over static harmonic grounds.
+          </li>
+          <li>
+            <strong class="text-white">Vocal "Shape" Phrasing:</strong> Compact pocket-cornet motifs with speech-like contour, breath onset, and subtle pitch inflection create rhythmic and timbral identity without relying on dense chord changes.
+          </li>
+        </ul>
+      </div>
+    </aside>
+  </main>
+
+  <script>
+    (function () {
+      "use strict";
+
+      // =========================================================================
+      // 1. ACOUSTIC & MUSIC THEORY HELPERS
+      // =========================================================================
+      const NOTE_NAMES = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"];
+
+      /**
+       * Converts a frequency in Hz to nearest 12-TET MIDI note, name, and cent offset.
+       * A4 = 440 Hz (MIDI 69).
+       */
+      function analyzePitchVs12TET(freq) {
+        const midiFloat = 69 + 12 * Math.log2(freq / 440);
+        const nearestMidi = Math.round(midiFloat);
+        const centsOffset = Math.round((midiFloat - nearestMidi) * 100);
+        const noteName = NOTE_NAMES[((nearestMidi % 12) + 12) % 12];
+        const octave = Math.floor(nearestMidi / 12) - 1;
+        return {
+          midiFloat,
+          nearestMidi,
+          centsOffset,
+          label: `${noteName}${octave}`,
+          formattedCents: `${centsOffset >= 0 ? "+" : ""}${centsOffset}¢`
+        };
+      }
+
+      // Modal / partial filter sets (1-indexed harmonic numbers n = 1..12)
+      const MODAL_SETS = {
+        all: new Set([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]),
+        pentatonic: new Set([1, 2, 3, 5, 8, 9, 10]),
+        b7_modal: new Set([1, 2, 3, 5, 7, 9, 10]),
+        overtone_core: new Set([1, 2, 3, 4, 5, 6, 8])
+      };
+
+      // Preset 8-step melodic "shape" motifs (0 = rest, 1..12 = harmonic partial n)
+      const SHAPE_PRESETS = {
+        organic: [1, 3, 5, 3, 6, 5, 3, 2],
+        overtone: [1, 2, 3, 4, 5, 6, 8, 5],
+        malkauns: [1, 2, 3, 5, 6, 5, 3, 1],
+        pocket: [3, 5, 7, 5, 0, 4, 3, 1]
+      };
+
+      // =========================================================================
+      // 2. APPLICATION STATE
+      // =========================================================================
+      const state = {
+        f1: 110.0,
+        selectedN: 1,
+        selectedStepForEdit: 0,
+        modalFilter: "all",
+        droneActive: true,
+        dronePartials: new Set([1, 2, 3, 5]),
+        droneGain: 0.28,
+        lipBendCents: 28,
+        cutoffHz: 1850,
+        tempoBpm: 104,
+        isPlayingSeq: false,
+        currentStep: -1,
+        seqTimerId: null,
+        // Per-partial visual energy (0..1) updated by Web Audio events and decay
+        partialEnergy: new Float32Array(12),
+        // Camera orbit state for 3D WebGL
+        camYaw: 0.45,
+        camPitch: 0.42,
+        camDist: 8.2,
+        isDragging: false,
+        lastPointerX: 0,
+        lastPointerY: 0
+      };
+
+      let sequenceSteps = [...SHAPE_PRESETS.organic];
+
+      // =========================================================================
+      // 3. UI BANNER HELPER (NO alert() OR confirm())
+      // =========================================================================
+      function showStatus(message, type = "info") {
+        const banner = document.getElementById("status-banner");
+        const inner = document.getElementById("status-banner-inner");
+        const msgEl = document.getElementById("status-message");
+        msgEl.textContent = message;
+
+        inner.className = "rounded-xl px-4 py-2.5 text-xs sm:text-sm border flex items-center justify-between gap-2 ";
+        if (type === "warn") {
+          inner.className += "bg-amber-950/70 border-amber-700/60 text-amber-200";
+        } else if (type === "error") {
+          inner.className += "bg-rose-950/70 border-rose-700/60 text-rose-200";
+        } else {
+          inner.className += "bg-slate-900/90 border-slate-700 text-slate-200";
+        }
+        banner.classList.remove("hidden");
+      }
+
+      document.getElementById("status-close").addEventListener("click", () => {
+        document.getElementById("status-banner").classList.add("hidden");
+      });
+
+      // =========================================================================
+      // 4. REAL WEB AUDIO API SOUND ENGINE
+      // =========================================================================
+      class AcousticEngine {
+        constructor() {
+          this.ctx = null;
+          this.masterGain = null;
+          this.droneBus = null;
+          this.cornetBus = null;
+          this.droneOscNodes = [];
+          this.isReady = false;
+        }
+
+        init() {
+          try {
+            if (!this.ctx) {
+              const AudioCtx = window.AudioContext || window.webkitAudioContext;
+              this.ctx = new AudioCtx();
+
+              // Master limiter/gain to prevent clipping
+              this.masterGain = this.ctx.createGain();
+              this.masterGain.gain.setValueAtTime(0.75, this.ctx.currentTime);
+
+              const compressor = this.ctx.createDynamicsCompressor();
+              compressor.threshold.setValueAtTime(-14, this.ctx.currentTime);
+              compressor.knee.setValueAtTime(18, this.ctx.currentTime);
+              compressor.ratio.setValueAtTime(4, this.ctx.currentTime);
+              compressor.attack.setValueAtTime(0.005, this.ctx.currentTime);
+              compressor.release.setValueAtTime(0.18, this.ctx.currentTime);
+
+              this.droneBus = this.ctx.createGain();
+              this.droneBus.gain.setValueAtTime(state.droneActive ? state.droneGain : 0.0, this.ctx.currentTime);
+
+              this.cornetBus = this.ctx.createGain();
+              this.cornetBus.gain.setValueAtTime(0.85, this.ctx.currentTime);
+
+              this.droneBus.connect(compressor);
+              this.cornetBus.connect(compressor);
+              compressor.connect(this.masterGain);
+              this.masterGain.connect(this.ctx.destination);
+
+              this.rebuildDrone();
+            }
+
+            if (this.ctx.state === "suspended") {
+              this.ctx.resume();
+            }
+            this.isReady = true;
+            updateAudioButtonUI();
+            return true;
+          } catch (err) {
+            showStatus("Web Audio initialization failed in this browser environment.", "error");
+            return false;
+          }
+        }
+
+        clearDroneNodes() {
+          for (const node of this.droneOscNodes) {
+            try {
+              node.osc.stop();
+              node.osc.disconnect();
+              node.gain.disconnect();
+            } catch (_) {
+              // Ignore already stopped nodes
+            }
+          }
+          this.droneOscNodes = [];
+        }
+
+        /**
+         * Builds a warm multi-harmonic drone bed (tanpura / sympathetic string resonance)
+         * using slow micro-detuned pairs on selected harmonic partials n.
+         */
+        rebuildDrone() {
+          if (!this.ctx || !this.droneBus) return;
+          this.clearDroneNodes();
+
+          const now = this.ctx.currentTime;
+          const activeList = Array.from(state.dronePartials).sort((a, b) => a - b);
+          if (activeList.length === 0) return;
+
+          const droneFilter = this.ctx.createBiquadFilter();
+          droneFilter.type = "lowpass";
+          droneFilter.frequency.setValueAtTime(Math.max(420, state.f1 * 9), now);
+          droneFilter.Q.setValueAtTime(0.8, now);
+          droneFilter.connect(this.droneBus);
+
+          const perPartialWeight = 0.35 / Math.sqrt(activeList.length);
+
+          for (const n of activeList) {
+            const baseFreq = state.f1 * n;
+            // Two slightly detuned oscillators per harmonic for natural beating/shimmer
+            const detunes = [-2.2, +2.4];
+            detunes.forEach((cents, idx) => {
+              const osc = this.ctx.createOscillator();
+              osc.type = n === 1 ? "triangle" : "sine";
+              const freqWithDetune = baseFreq * Math.pow(2, cents / 1200);
+              osc.frequency.setValueAtTime(freqWithDetune, now);
+
+              const g = this.ctx.createGain();
+              const amp = perPartialWeight * (n === 1 ? 1.15 : idx === 0 ? 0.65 : 0.45);
+              g.gain.setValueAtTime(amp, now);
+
+              osc.connect(g);
+              g.connect(droneFilter);
+              osc.start(now);
+
+              this.droneOscNodes.push({ osc, gain: g });
+            });
+          }
+        }
+
+        updateDroneParams() {
+          if (!this.ctx || !this.droneBus) return;
+          const now = this.ctx.currentTime;
+          const targetGain = state.droneActive ? state.droneGain : 0.0;
+          this.droneBus.gain.setTargetAtTime(targetGain, now, 0.06);
+          this.rebuildDrone();
+        }
+
+        /**
+         * Synthesizes a plucked string / berimbau / ngoni overtone transient on fundamental
+         * or selected harmonic n.
+         */
+        pluckTransient(n = 1) {
+          if (!this.isReady && !this.init()) return;
+          const now = this.ctx.currentTime;
+          const freq = state.f1 * Math.max(1, Math.min(12, n));
+
+          const osc = this.ctx.createOscillator();
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(freq, now);
+
+          // Subtle plucked pitch-drop transient characteristic of string/berimbau attack
+          osc.frequency.exponentialRampToValueAtTime(Math.max(30, freq * 0.985), now + 0.14);
+
+          const filter = this.ctx.createBiquadFilter();
+          filter.type = "bandpass";
+          filter.frequency.setValueAtTime(Math.min(6000, freq * 3.2), now);
+          filter.Q.setValueAtTime(2.2, now);
+
+          const env = this.ctx.createGain();
+          env.gain.setValueAtTime(0.0001, now);
+          env.gain.linearRampToValueAtTime(0.32, now + 0.012);
+          env.gain.exponentialRampToValueAtTime(0.0008, now + 0.95);
+
+          osc.connect(filter);
+          filter.connect(env);
+          env.connect(this.droneBus);
+
+          osc.start(now);
+          osc.stop(now + 1.0);
+
+          boostPartialEnergy(n, 0.75);
+        }
+
+        /**
+         * Synthesizes a Pocket Cornet / expressive brass voice on harmonic partial n:
+         * - Sawtooth source (rich harmonic spectrum)
+         * - Lowpass brass/breath filter envelope + fixed formant resonance
+         * - Vocal/lip pitch inflection ("shape" bend)
+         */
+        playCornetPartial(n, durationSec = 0.42) {
+          if (!this.isReady && !this.init()) return;
+          const clampedN = Math.max(1, Math.min(12, n));
+          const now = this.ctx.currentTime;
+          const baseFreq = state.f1 * clampedN;
+
+          const osc = this.ctx.createOscillator();
+          osc.type = "sawtooth";
+          osc.frequency.setValueAtTime(baseFreq, now);
+
+          // Lip / vocal pitch inflection ("shape" articulation)
+          if (state.lipBendCents > 0) {
+            const bendRatio = Math.pow(2, state.lipBendCents / 1200);
+            osc.frequency.setValueAtTime(baseFreq * Math.pow(2, -Math.min(25, state.lipBendCents * 0.35) / 1200), now);
+            osc.frequency.linearRampToValueAtTime(baseFreq * bendRatio, now + Math.min(0.14, durationSec * 0.35));
+            osc.frequency.exponentialRampToValueAtTime(baseFreq, now + Math.min(0.32, durationSec * 0.85));
+          }
+
+          // Brass brightness lowpass filter with envelope
+          const lowpass = this.ctx.createBiquadFilter();
+          lowpass.type = "lowpass";
+          const peakCutoff = Math.max(600, Math.min(7500, state.cutoffHz * (0.75 + clampedN * 0.08)));
+          lowpass.frequency.setValueAtTime(Math.max(260, peakCutoff * 0.38), now);
+          lowpass.frequency.exponentialRampToValueAtTime(peakCutoff, now + 0.045);
+          lowpass.frequency.exponentialRampToValueAtTime(Math.max(320, peakCutoff * 0.55), now + durationSec);
+          lowpass.Q.setValueAtTime(2.6, now);
+
+          // Subtle vocal/cornet body formant peak around 1150 Hz
+          const formant = this.ctx.createBiquadFilter();
+          formant.type = "peaking";
+          formant.frequency.setValueAtTime(1150, now);
+          formant.Q.setValueAtTime(3.0, now);
+          formant.gain.setValueAtTime(4.5, now);
+
+          // Breath / articulation amplitude envelope
+          const amp = this.ctx.createGain();
+          const attack = 0.018;
+          const release = Math.max(0.08, durationSec * 0.45);
+          amp.gain.setValueAtTime(0.0001, now);
+          amp.gain.linearRampToValueAtTime(0.28, now + attack);
+          amp.gain.setValueAtTime(0.22, now + Math.max(attack + 0.02, durationSec - release));
+          amp.gain.exponentialRampToValueAtTime(0.0008, now + durationSec + 0.04);
+
+          osc.connect(lowpass);
+          lowpass.connect(formant);
+          formant.connect(amp);
+          amp.connect(this.cornetBus);
+
+          osc.start(now);
+          osc.stop(now + durationSec + 0.06);
+
+          boostPartialEnergy(clampedN, 1.0);
+        }
+      }
+
+      const audioEngine = new AcousticEngine();
+
+      function boostPartialEnergy(n, amount) {
+        const idx = Math.max(0, Math.min(11, n - 1));
+        state.partialEnergy[idx] = Math.min(1.0, Math.max(state.partialEnergy[idx], amount));
+      }
+
+      // =========================================================================
+      // 5. SEQUENCER LOGIC
+      // =========================================================================
+      function stepDurationMs() {
+        // Eighth-note pulse feel
+        return Math.round((60 / state.tempoBpm) * 1000 * 0.5);
+      }
+
+      function tickSequence() {
+        const total = sequenceSteps.length;
+        state.currentStep = (state.currentStep + 1) % total;
+        const partialN = sequenceSteps[state.currentStep];
+
+        if (partialN > 0) {
+          state.selectedN = partialN;
+          const stepSec = Math.max(0.12, stepDurationMs() / 1000 * 0.85);
+          audioEngine.playCornetPartial(partialN, stepSec);
+          updateSelectedPartialUI();
+        }
+
+        // Subtle periodic string pulse on beat 1 and beat 5
+        if (state.droneActive && (state.currentStep === 0 || state.currentStep === 4)) {
+          audioEngine.pluckTransient(1);
+        }
+
+        renderSequencerUI();
+      }
+
+      function startSequence() {
+        if (!audioEngine.isReady && !audioEngine.init()) return;
+        stopSequence(false);
+        state.isPlayingSeq = true;
+        state.currentStep = -1;
+        document.getElementById("btn-seq-toggle").textContent = "⏹ Stop Shape Loop";
+        tickSequence();
+        state.seqTimerId = window.setInterval(tickSequence, stepDurationMs());
+      }
+
+      function stopSequence(updateBtn = true) {
+        state.isPlayingSeq = false;
+        state.currentStep = -1;
+        if (state.seqTimerId !== null) {
+          clearInterval(state.seqTimerId);
+          state.seqTimerId = null;
+        }
+        if (updateBtn) {
+          document.getElementById("btn-seq-toggle").textContent = "▶ Play Shape Loop";
+        }
+        renderSequencerUI();
+      }
+
+      function restartSequenceIntervalIfRunning() {
+        if (!state.isPlayingSeq) return;
+        if (state.seqTimerId !== null) {
+          clearInterval(state.seqTimerId);
+        }
+        state.seqTimerId = window.setInterval(tickSequence, stepDurationMs());
+      }
+
+      // =========================================================================
+      // 6. UI RENDERING & EVENT BINDINGS
+      // =========================================================================
+      function updateAudioButtonUI() {
+        const label = document.getElementById("audio-btn-label");
+        const dot = document.getElementById("audio-indicator");
+        if (audioEngine.isReady) {
+          label.textContent = "Audio Engine Active";
+          dot.className = "inline-block w-2 h-2 rounded-full bg-emerald-950";
+        } else {
+          label.textContent = "Start Audio Engine";
+          dot.className = "inline-block w-2 h-2 rounded-full bg-slate-950";
+        }
+      }
+
+      function updateSelectedPartialUI() {
+        const n = state.selectedN;
+        const freq = state.f1 * n;
+        const info = analyzePitchVs12TET(freq);
+
+        document.getElementById("hud-f1").textContent = `F1: ${state.f1.toFixed(1)} Hz (${analyzePitchVs12TET(state.f1).label})`;
+        document.getElementById("hud-active-n").textContent = `n = ${n} (${freq.toFixed(1)} Hz)`;
+        document.getElementById("selected-partial-readout").textContent =
+          `Partial n=${n} • ${freq.toFixed(1)} Hz (${info.label}) • ${info.formattedCents} vs 12-TET`;
+
+        const cards = document.querySelectorAll("[data-partial-card]");
+        cards.forEach((card) => {
+          const cardN = Number(card.dataset.partialCard);
+          const isSelected = cardN === n;
+          if (isSelected) {
+            card.classList.add("ring-2", "ring-amber-400", "bg-slate-800");
+            card.classList.remove("bg-slate-900/80");
+          } else {
+            card.classList.remove("ring-2", "ring-amber-400", "bg-slate-800");
+            card.classList.add("bg-slate-900/80");
+          }
+        });
+      }
+
+      function renderPartialsGrid() {
+        const grid = document.getElementById("partials-grid");
+        grid.innerHTML = "";
+        const allowed = MODAL_SETS[state.modalFilter] || MODAL_SETS.all;
+
+        for (let n = 1; n <= 12; n++) {
+          const freq = state.f1 * n;
+          const info = analyzePitchVs12TET(freq);
+          const inScale = allowed.has(n);
+          const isSelected = state.selectedN === n;
+
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.dataset.partialCard = String(n);
+          btn.className =
+            `rounded-xl p-2.5 text-left border transition flex flex-col justify-between cursor-pointer ` +
+            (isSelected ? "ring-2 ring-amber-400 bg-slate-800 " : "bg-slate-900/80 ") +
+            (inScale ? "border-slate-700/90 opacity-100 " : "border-slate-800/60 opacity-50 ");
+
+          btn.innerHTML = `
+            <div class="flex items-center justify-between gap-1">
+              <span class="mono text-xs font-semibold text-amber-300">n=${n}</span>
+              <span class="mono text-[10px] px-1.5 py-0.5 rounded bg-slate-950/80 text-slate-300">${info.label}</span>
+            </div>
+            <div class="mono text-xs text-white mt-1.5">${freq.toFixed(0)} Hz</div>
+            <div class="mono text-[10px] text-slate-400 mt-0.5">${info.formattedCents}</div>
+          `;
+
+          btn.addEventListener("click", () => {
+            state.selectedN = n;
+            updateSelectedPartialUI();
+            audioEngine.playCornetPartial(n, 0.45);
+          });
+
+          grid.appendChild(btn);
+        }
+      }
+
+      function renderDronePartialsToggles() {
+        const container = document.getElementById("drone-partials-toggles");
+        container.innerHTML = "";
+        const candidates = [1, 2, 3, 5];
+
+        candidates.forEach((n) => {
+          const active = state.dronePartials.has(n);
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.textContent = `n=${n}`;
+          btn.className =
+            `px-2 py-1 rounded-md mono text-xs border transition cursor-pointer ` +
+            (active
+              ? "bg-amber-500/20 border-amber-400/60 text-amber-200"
+              : "bg-slate-950 border-slate-800 text-slate-400 hover:text-slate-200");
+
+          btn.addEventListener("click", () => {
+            if (state.dronePartials.has(n)) {
+              if (state.dronePartials.size > 1) {
+                state.dronePartials.delete(n);
+              } else {
+                showStatus("Keep at least one drone harmonic active while drone is enabled.", "warn");
+                return;
+              }
+            } else {
+              state.dronePartials.add(n);
+            }
+            renderDronePartialsToggles();
+            audioEngine.updateDroneParams();
+          });
+
+          container.appendChild(btn);
+        });
+      }
+
+      function renderStepPartialSelector() {
+        const container = document.getElementById("step-n-selector");
+        container.innerHTML = "";
+
+        const options = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12];
+        options.forEach((val) => {
+          const isCurrent = sequenceSteps[state.selectedStepForEdit] === val;
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.textContent = val === 0 ? "—" : `${val}`;
+          btn.title = val === 0 ? "Rest" : `Set step to harmonic n=${val}`;
+          btn.className =
+            `w-6 h-6 rounded mono text-[11px] border transition cursor-pointer ` +
+            (isCurrent
+              ? "bg-amber-500 text-slate-950 border-amber-400 font-semibold"
+              : "bg-slate-900 text-slate-300 border-slate-700 hover:bg-slate-800");
+
+          btn.addEventListener("click", () => {
+            sequenceSteps[state.selectedStepForEdit] = val;
+            renderSequencerUI();
+            renderStepPartialSelector();
+            if (val > 0) {
+              state.selectedN = val;
+              updateSelectedPartialUI();
+              audioEngine.playCornetPartial(val, 0.32);
+            }
+          });
+
+          container.appendChild(btn);
+        });
+      }
+
+      function renderSequencerUI() {
+        const container = document.getElementById("sequencer-steps");
+        container.innerHTML = "";
+
+        sequenceSteps.forEach((partialN, idx) => {
+          const isPlayingStep = state.isPlayingSeq && state.currentStep === idx;
+          const isEditingStep = state.selectedStepForEdit === idx;
+          const freq = partialN > 0 ? (state.f1 * partialN).toFixed(0) : "—";
+
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className =
+            `rounded-xl p-2 border text-left transition flex flex-col justify-between min-h-[64px] cursor-pointer ` +
+            (isPlayingStep
+              ? "bg-amber-500/25 border-amber-400 ring-2 ring-amber-400/70 "
+              : isEditingStep
+              ? "bg-slate-800/90 border-amber-500/50 "
+              : "bg-slate-900/80 border-slate-800 hover:border-slate-700 ");
+
+          btn.innerHTML = `
+            <div class="flex items-center justify-between text-[10px] text-slate-400 mono">
+              <span>S${idx + 1}</span>
+              <span>${partialN > 0 ? `n=${partialN}` : "REST"}</span>
+            </div>
+            <div class="mono text-xs font-semibold ${partialN > 0 ? "text-amber-300" : "text-slate-500"} mt-1">
+              ${partialN > 0 ? `${freq} Hz` : "Rest"}
+            </div>
+          `;
+
+          btn.addEventListener("click", () => {
+            state.selectedStepForEdit = idx;
+            renderSequencerUI();
+            renderStepPartialSelector();
+            if (partialN > 0) {
+              state.selectedN = partialN;
+              updateSelectedPartialUI();
+              audioEngine.playCornetPartial(partialN, 0.35);
+            }
+          });
+
+          container.appendChild(btn);
+        });
+      }
+
+      function bindControls() {
+        document.getElementById("btn-audio-toggle").addEventListener("click", () => {
+          audioEngine.init();
+          audioEngine.pluckTransient(1);
+        });
+
+        document.getElementById("btn-seq-toggle").addEventListener("click", () => {
+          if (state.isPlayingSeq) {
+            stopSequence(true);
+          } else {
+            startSequence();
+          }
+        });
+
+        const f1Slider = document.getElementById("f1-slider");
+        const f1Label = document.getElementById("f1-label");
+        f1Slider.addEventListener("input", () => {
+          state.f1 = parseFloat(f1Slider.value);
+          const info = analyzePitchVs12TET(state.f1);
+          f1Label.textContent = `${state.f1.toFixed(1)} Hz (${info.label})`;
+          renderPartialsGrid();
+          updateSelectedPartialUI();
+          renderSequencerUI();
+          audioEngine.updateDroneParams();
+        });
+
+        const droneBtn = document.getElementById("btn-drone-toggle");
+        droneBtn.addEventListener("click", () => {
+          if (!audioEngine.isReady && !audioEngine.init()) return;
+          state.droneActive = !state.droneActive;
+          if (state.droneActive) {
+            droneBtn.textContent = "Active";
+            droneBtn.className =
+              "px-2.5 py-1 rounded-lg text-xs font-medium bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 cursor-pointer";
+          } else {
+            droneBtn.textContent = "Muted";
+            droneBtn.className =
+              "px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-800 text-slate-400 border border-slate-700 cursor-pointer";
+          }
+          audioEngine.updateDroneParams();
+        });
+
+        document.getElementById("btn-pluck-string").addEventListener("click", () => {
+          audioEngine.pluckTransient(state.selectedN);
+        });
+
+        document.getElementById("modal-filter").addEventListener("change", (e) => {
+          state.modalFilter = e.target.value;
+          renderPartialsGrid();
+          updateSelectedPartialUI();
+        });
+
+        const bendSlider = document.getElementById("bend-slider");
+        const bendLabel = document.getElementById("bend-label");
+        bendSlider.addEventListener("input", () => {
+          state.lipBendCents = parseInt(bendSlider.value, 10);
+          bendLabel.textContent = `+${state.lipBendCents} cents`;
+        });
+
+        const cutoffSlider = document.getElementById("brightness-slider");
+        const cutoffLabel = document.getElementById("brightness-label");
+        cutoffSlider.addEventListener("input", () => {
+          state.cutoffHz = parseInt(cutoffSlider.value, 10);
+          cutoffLabel.textContent = `${state.cutoffHz.toLocaleString()} Hz`;
+        });
+
+        const droneSlider = document.getElementById("drone-level-slider");
+        const droneLevelLabel = document.getElementById("drone-level-label");
+        droneSlider.addEventListener("input", () => {
+          const pct = parseInt(droneSlider.value, 10);
+          state.droneGain = pct / 100;
+          droneLevelLabel.textContent = `${pct}%`;
+          audioEngine.updateDroneParams();
+        });
+
+        const tempoSlider = document.getElementById("tempo-slider");
+        const tempoLabel = document.getElementById("tempo-label");
+        tempoSlider.addEventListener("input", () => {
+          state.tempoBpm = parseInt(tempoSlider.value, 10);
+          tempoLabel.textContent = `${state.tempoBpm} BPM`;
+          restartSequenceIntervalIfRunning();
+        });
+
+        document.getElementById("shape-preset").addEventListener("change", (e) => {
+          const preset = SHAPE_PRESETS[e.target.value];
+          if (preset) {
+            sequenceSteps = [...preset];
+            state.selectedStepForEdit = 0;
+            renderSequencerUI();
+            renderStepPartialSelector();
+          }
+        });
+
+        document.getElementById("btn-clear-seq").addEventListener("click", () => {
+          sequenceSteps = [0, 0, 0, 0, 0, 0, 0, 0];
+          renderSequencerUI();
+          renderStepPartialSelector();
+        });
+
+        document.getElementById("btn-reset-cam").addEventListener("click", () => {
+          state.camYaw = 0.45;
+          state.camPitch = 0.42;
+          state.camDist = 8.2;
+        });
+      }
+
+      // =========================================================================
+      // 7. RAW 3D WEBGL ACOUSTIC VISUALIZER (NO EXTERNAL DEPENDENCIES)
+      // =========================================================================
+      function initWebGLScene() {
+        const canvas = document.getElementById("gl-canvas");
+        const gl = canvas.getContext("webgl", { antialias: true, alpha: false });
+        if (!gl) {
+          showStatus("WebGL is unavailable in this browser; audio synthesizer still works.", "warn");
+          return;
+        }
+
+        const vsSource = `
+          attribute vec3 aPosition;
+          attribute vec3 aNormal;
+          uniform mat4 uModel;
+          uniform mat4 uView;
+          uniform mat4 uProj;
+          varying vec3 vNormal;
+          varying vec3 vWorldPos;
+          void main() {
+            vec4 worldPos = uModel * vec4(aPosition, 1.0);
+            vWorldPos = worldPos.xyz;
+            vNormal = mat3(uModel) * aNormal;
+            gl_Position = uProj * uView * worldPos;
+          }
+        `;
+
+        const fsSource = `
+          precision mediump float;
+          uniform vec3 uColor;
+          uniform float uGlow;
+          uniform vec3 uCamPos;
+          varying vec3 vNormal;
+          varying vec3 vWorldPos;
+          void main() {
+            vec3 N = normalize(vNormal);
+            vec3 L = normalize(vec3(5.0, 9.0, 6.0));
+            vec3 V = normalize(uCamPos - vWorldPos);
+            float diff = max(dot(N, L), 0.15);
+            float rim = pow(1.0 - max(dot(N, V), 0.0), 2.5);
+            vec3 base = uColor * (0.45 + 0.75 * diff);
+            vec3 finalCol = base + uColor * (0.45 * uGlow) + vec3(0.95, 0.75, 0.35) * (0.35 * rim * (0.3 + uGlow));
+            gl_FragColor = vec4(finalCol, 1.0);
+          }
+        `;
+
+        function compileShader(type, src) {
+          const shader = gl.createShader(type);
+          gl.shaderSource(shader, src);
+          gl.compileShader(shader);
+          if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+            console.error(gl.getShaderInfoLog(shader));
+            return null;
+          }
+          return shader;
+        }
+
+        const vs = compileShader(gl.VERTEX_SHADER, vsSource);
+        const fs = compileShader(gl.FRAGMENT_SHADER, fsSource);
+        const program = gl.createProgram();
+        gl.attachShader(program, vs);
+        gl.attachShader(program, fs);
+        gl.linkProgram(program);
+        gl.useProgram(program);
+
+        const aPosition = gl.getAttribLocation(program, "aPosition");
+        const aNormal = gl.getAttribLocation(program, "aNormal");
+        const uModel = gl.getUniformLocation(program, "uModel");
+        const uView = gl.getUniformLocation(program, "uView");
+        const uProj = gl.getUniformLocation(program, "uProj");
+        const uColor = gl.getUniformLocation(program, "uColor");
+        const uGlow = gl.getUniformLocation(program, "uGlow");
+        const uCamPos = gl.getUniformLocation(program, "uCamPos");
+
+        // Build unit cube geometry (positions + normals) centered at origin with y in [-0.5, 0.5]
+        const cubeVerts = new Float32Array([
+          // Front (+Z)
+          -0.5, -0.5,  0.5,  0, 0, 1,   0.5, -0.5,  0.5,  0, 0, 1,   0.5,  0.5,  0.5,  0, 0, 1,
+          -0.5, -0.5,  0.5,  0, 0, 1,   0.5,  0.5,  0.5,  0, 0, 1,  -0.5,  0.5,  0.5,  0, 0, 1,
+          // Back (-Z)
+          -0.5, -0.5, -0.5,  0, 0,-1,  -0.5,  0.5, -0.5,  0, 0,-1,   0.5,  0.5, -0.5,  0, 0,-1,
+          -0.5, -0.5, -0.5,  0, 0,-1,   0.5,  0.5, -0.5,  0, 0,-1,   0.5, -0.5, -0.5,  0, 0,-1,
+          // Top (+Y)
+          -0.5,  0.5, -0.5,  0, 1, 0,  -0.5,  0.5,  0.5,  0, 1, 0,   0.5,  0.5,  0.5,  0, 1, 0,
+          -0.5,  0.5, -0.5,  0, 1, 0,   0.5,  0.5,  0.5,  0, 1, 0,   0.5,  0.5, -0.5,  0, 1, 0,
+          // Bottom (-Y)
+          -0.5, -0.5, -0.5,  0,-1, 0,   0.5, -0.5, -0.5,  0,-1, 0,   0.5, -0.5,  0.5,  0,-1, 0,
+          -0.5, -0.5, -0.5,  0,-1, 0,   0.5, -0.5,  0.5,  0,-1, 0,  -0.5, -0.5,  0.5,  0,-1, 0,
+          // Right (+X)
+           0.5, -0.5,  0.5,  1, 0, 0,   0.5, -0.5, -0.5,  1, 0, 0,   0.5,  0.5, -0.5,  1, 0, 0,
+           0.5, -0.5,  0.5,  1, 0, 0,   0.5,  0.5, -0.5,  1, 0, 0,   0.5,  0.5,  0.5,  1, 0, 0,
+          // Left (-X)
+          -0.5, -0.5, -0.5, -1, 0, 0,  -0.5, -0.5,  0.5, -1, 0, 0,  -0.5,  0.5,  0.5, -1, 0, 0,
+          -0.5, -0.5, -0.5, -1, 0, 0,  -0.5,  0.5,  0.5, -1, 0, 0,  -0.5,  0.5, -0.5, -1, 0, 0
+        ]);
+
+        const vbo = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
+        gl.bufferData(gl.ARRAY_BUFFER, cubeVerts, gl.STATIC_DRAW);
+
+        const stride = 6 * 4;
+        gl.enableVertexAttribArray(aPosition);
+        gl.vertexAttribPointer(aPosition, 3, gl.FLOAT, false, stride, 0);
+        gl.enableVertexAttribArray(aNormal);
+        gl.vertexAttribPointer(aNormal, 3, gl.FLOAT, false, stride, 3 * 4);
+
+        gl.enable(gl.DEPTH_TEST);
+
+        // Minimal 4x4 matrix math helpers
+        function identity() {
+          return new Float32Array([
+            1, 0, 0, 0,
+            0, 1, 0, 0,
+            0, 0, 1, 0,
+            0, 0, 0, 1
+          ]);
+        }
+
+        function multiply(a, b) {
+          const out = new Float32Array(16);
+          for (let col = 0; col < 4; col++) {
+            for (let row = 0; row < 4; row++) {
+              out[col * 4 + row] =
+                a[0 * 4 + row] * b[col * 4 + 0] +
+                a[1 * 4 + row] * b[col * 4 + 1] +
+                a[2 * 4 + row] * b[col * 4 + 2] +
+                a[3 * 4 + row] * b[col * 4 + 3];
+            }
+          }
+          return out;
+        }
+
+        function translate(m, x, y, z) {
+          const t = identity();
+          t[12] = x;
+          t[13] = y;
+          t[14] = z;
+          return multiply(m, t);
+        }
+
+        function scale(m, sx, sy, sz) {
+          const s = identity();
+          s[0] = sx;
+          s[5] = sy;
+          s[10] = sz;
+          return multiply(m, s);
+        }
+
+        function rotateY(m, angle) {
+          const c = Math.cos(angle);
+          const s = Math.sin(angle);
+          const r = new Float32Array([
+            c, 0, -s, 0,
+            0, 1,  0, 0,
+            s, 0,  c, 0,
+            0, 0,  0, 1
+          ]);
+          return multiply(m, r);
+        }
+
+        function perspective(fovRad, aspect, near, far) {
+          const f = 1.0 / Math.tan(fovRad / 2);
+          const nf = 1 / (near - far);
+          return new Float32Array([
+            f / aspect, 0, 0, 0,
+            0, f, 0, 0,
+            0, 0, (far + near) * nf, -1,
+            0, 0, 2 * far * near * nf, 0
+          ]);
+        }
+
+        function lookAt(eye, center, up) {
+          const zx = eye[0] - center[0];
+          const zy = eye[1] - center[1];
+          const zz = eye[2] - center[2];
+          let zLen = Math.hypot(zx, zy, zz) || 1;
+          const fx = zx / zLen, fy = zy / zLen, fz = zz / zLen;
+
+          let xx = up[1] * fz - up[2] * fy;
+          let xy = up[2] * fx - up[0] * fz;
+          let xz = up[0] * fy - up[1] * fx;
+          const xLen = Math.hypot(xx, xy, xz) || 1;
+          xx /= xLen; xy /= xLen; xz /= xLen;
+
+          const ux = fy * xz - fz * xy;
+          const uy = fz * xx - fx * xz;
+          const uz = fx * xy - fy * xx;
+
+          return new Float32Array([
+            xx, ux, fx, 0,
+            xy, uy, fy, 0,
+            xz, uz, fz, 0,
+            -(xx * eye[0] + xy * eye[1] + xz * eye[2]),
+            -(ux * eye[0] + uy * eye[1] + uz * eye[2]),
+            -(fx * eye[0] + fy * eye[1] + fz * eye[2]),
+            1
+          ]);
+        }
+
+        function resizeCanvas() {
+          const dpr = Math.min(window.devicePixelRatio || 1, 2);
+          const rect = canvas.getBoundingClientRect();
+          const w = Math.max(1, Math.floor(rect.width * dpr));
+          const h = Math.max(1, Math.floor(rect.height * dpr));
+          if (canvas.width !== w || canvas.height !== h) {
+            canvas.width = w;
+            canvas.height = h;
+          }
+          gl.viewport(0, 0, canvas.width, canvas.height);
+        }
+
+        // Mouse & touch orbit + wheel zoom
+        canvas.addEventListener("pointerdown", (e) => {
+          state.isDragging = true;
+          state.lastPointerX = e.clientX;
+          state.lastPointerY = e.clientY;
+          canvas.setPointerCapture(e.pointerId);
+        });
+
+        canvas.addEventListener("pointermove", (e) => {
+          if (!state.isDragging) return;
+          const dx = e.clientX - state.lastPointerX;
+          const dy = e.clientY - state.lastPointerY;
+          state.lastPointerX = e.clientX;
+          state.lastPointerY = e.clientY;
+
+          state.camYaw += dx * 0.008;
+          state.camPitch = Math.max(-1.15, Math.min(1.25, state.camPitch + dy * 0.008));
+        });
+
+        canvas.addEventListener("pointerup", () => {
+          state.isDragging = false;
+        });
+
+        canvas.addEventListener("wheel", (e) => {
+          e.preventDefault();
+          state.camDist = Math.max(4.5, Math.min(15.0, state.camDist + e.deltaY * 0.005));
+        }, { passive: false });
+
+        window.addEventListener("resize", resizeCanvas);
+        resizeCanvas();
+
+        let lastTime = performance.now();
+
+        function drawBox(modelMat, color, glow) {
+          gl.uniformMatrix4fv(uModel, false, modelMat);
+          gl.uniform3fv(uColor, color);
+          gl.uniform1f(uGlow, glow);
+          gl.drawArrays(gl.TRIANGLES, 0, 36);
+        }
+
+        function renderFrame(now) {
+          const dt = Math.min(0.05, (now - lastTime) / 1000);
+          lastTime = now;
+
+          resizeCanvas();
+
+          // Decay partial energies smoothly
+          for (let i = 0; i < 12; i++) {
+            state.partialEnergy[i] = Math.max(0, state.partialEnergy[i] - dt * 1.35);
+          }
+
+          gl.clearColor(0.035, 0.051, 0.082, 1.0);
+          gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+
+          const aspect = canvas.width / Math.max(1, canvas.height);
+          const proj = perspective((42 * Math.PI) / 180, aspect, 0.1, 60.0);
+
+          const camX = state.camDist * Math.cos(state.camPitch) * Math.sin(state.camYaw);
+          const camY = state.camDist * Math.sin(state.camPitch) + 1.2;
+          const camZ = state.camDist * Math.cos(state.camPitch) * Math.cos(state.camYaw);
+          const camPos = [camX, camY, camZ];
+          const view = lookAt(camPos, [0, 0.6, 0], [0, 1, 0]);
+
+          gl.uniformMatrix4fv(uView, false, view);
+          gl.uniformMatrix4fv(uProj, false, proj);
+          gl.uniform3fv(uCamPos, camPos);
+
+          const timeSec = now * 0.001;
+
+          // Base reference deck
+          drawBox(scale(translate(identity(), 0, -0.75, 0), 7.6, 0.12, 7.6), [0.10, 0.14, 0.22], 0.0);
+
+          // Central Fundamental F1 core (pulses with drone when active)
+          const dronePulse = state.droneActive ? 0.55 + 0.25 * Math.sin(timeSec * (state.f1 / 35)) : 0.15;
+          const coreScale = 0.75 + (state.droneActive ? 0.14 * Math.sin(timeSec * 3.0) : 0.0);
+          let coreMat = identity();
+          coreMat = translate(coreMat, 0, 0.35, 0);
+          coreMat = rotateY(coreMat, timeSec * 0.45);
+          coreMat = scale(coreMat, coreScale, coreScale * 1.35, coreScale);
+          drawBox(coreMat, [0.95, 0.58, 0.14], dronePulse);
+
+          // 12 Harmonic Partial columns arranged in a ring (n = 1..12)
+          const ringRadius = 2.65;
+          const allowed = MODAL_SETS[state.modalFilter] || MODAL_SETS.all;
+
+          for (let i = 0; i < 12; i++) {
+            const n = i + 1;
+            const angle = (i / 12) * Math.PI * 2;
+            const x = Math.cos(angle) * ringRadius;
+            const z = Math.sin(angle) * ringRadius;
+
+            const energy = state.partialEnergy[i];
+            const isSelected = state.selectedN === n;
+            const isDrone = state.droneActive && state.dronePartials.has(n);
+            const inScale = allowed.has(n);
+
+            // Height reflects harmonic partial weight + live acoustic energy + slight standing wave
+            const baseHeight = 0.25 + (n / 12) * 0.55;
+            const waveOffset = 0.08 * Math.sin(timeSec * (1.5 + n * 0.35) + i);
+            const height = Math.max(0.2, baseHeight + energy * 1.9 + waveOffset);
+
+            const colWidth = isSelected ? 0.44 : 0.33;
+            let colMat = identity();
+            colMat = translate(colMat, x, -0.68 + height * 0.5, z);
+            colMat = rotateY(colMat, -angle);
+            colMat = scale(colMat, colWidth, height, colWidth);
+
+            let colColor = inScale ? [0.22, 0.62, 0.88] : [0.22, 0.27, 0.36];
+            if (isDrone) {
+              colColor = [0.16, 0.76, 0.56];
+            }
+            if (isSelected) {
+              colColor = [0.98, 0.68, 0.16];
+            }
+
+            const glow = Math.min(1.0, energy * 0.95 + (isSelected ? 0.35 : 0.0) + (isDrone ? 0.2 : 0.0));
+            drawBox(colMat, colColor, glow);
+          }
+
+          requestAnimationFrame(renderFrame);
+        }
+
+        requestAnimationFrame(renderFrame);
+      }
+
+      // =========================================================================
+      // 8. INITIALIZATION
+      // =========================================================================
+      bindControls();
+      renderPartialsGrid();
+      renderDronePartialsToggles();
+      renderSequencerUI();
+      renderStepPartialSelector();
+      updateSelectedPartialUI();
+      initWebGLScene();
+    })();
+  </script>
+</body>
+</html>
