@@ -1,0 +1,678 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b0e13">
+<title>Lattice — Non-12-EDO Root Motion Lab</title>
+<style>
+:root{
+  color-scheme:dark;--bg:#0b0e13;--panel:#111720;--panel2:#151e29;--line:#263341;
+  --muted:#91a1b2;--text:#e5edf5;--soft:#c3d0dc;--cyan:#7ad7d0;--blue:#8eb8ff;
+  --amber:#f0c47b;--rose:#ed9ca7;--green:#9dcf9d;--shadow:0 12px 34px rgba(0,0,0,.24);
+  font-family:ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;
+}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 75% -20%,#1b2b36 0,transparent 42%),var(--bg);color:var(--text);font-size:14px;line-height:1.45}
+button,input,select{font:inherit}
+button{cursor:pointer}
+.app{max-width:1640px;margin:0 auto;padding:22px 24px 36px}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:18px;margin-bottom:18px}
+.brand{display:flex;align-items:center;gap:14px}
+.mark{width:38px;height:38px;border:1px solid #40616b;border-radius:11px;display:grid;place-items:center;background:linear-gradient(145deg,#19343d,#13202c);color:var(--cyan);font-size:20px}
+.eyebrow{font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--cyan);font-weight:750}
+h1{font-size:22px;letter-spacing:.025em;margin:1px 0 0;font-weight:690}
+.subhead{color:var(--muted);font-size:12px;margin-top:3px}
+.top-status{display:flex;align-items:center;gap:12px;color:var(--muted);font-size:11px}
+.status-dot{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 10px #9dcf9d66;display:inline-block;margin-right:6px}
+.panel{background:linear-gradient(180deg,rgba(20,29,39,.96),rgba(15,22,30,.97));border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow)}
+.panel-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:15px 17px 11px;border-bottom:1px solid #26334188}
+.panel-head h2{margin:0;font-size:12px;letter-spacing:.11em;text-transform:uppercase;font-weight:750;color:#c6d4df}
+.panel-head .hint{color:var(--muted);font-size:11px}
+.controls{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:10px;padding:14px 16px 16px}
+.field{min-width:0;display:flex;flex-direction:column;gap:6px}
+.field label,.field-label{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:700}
+.field input[type=text],.field input[type=number],.field select{background:#0d141c;border:1px solid #2b3a49;border-radius:8px;color:var(--text);padding:9px 10px;min-width:0;outline:none;width:100%;height:37px}
+.field input:focus,.field select:focus{border-color:#5a9a9b;box-shadow:0 0 0 2px #5a9a9b22}
+.span2{grid-column:span 2}.span3{grid-column:span 3}.span4{grid-column:span 4}.span5{grid-column:span 5}.span6{grid-column:span 6}.span12{grid-column:span 12}
+.inline-field{display:flex;gap:8px;align-items:center}
+.inline-field input{flex:1;min-width:0}
+.unit{color:var(--muted);font-size:11px;white-space:nowrap}
+.actions{display:flex;gap:8px;align-items:end;flex-wrap:wrap}
+.btn{border:1px solid #344757;background:#1a2935;color:#d9e7ee;padding:9px 13px;border-radius:8px;font-size:12px;font-weight:700;transition:.16s ease}
+.btn:hover{border-color:#609a9a;background:#203943}
+.btn.primary{background:#245d60;border-color:#377e7b;color:#efffff}
+.btn.primary:hover{background:#2c7372}
+.btn.ghost{background:transparent;color:var(--muted)}
+.btn:disabled{opacity:.42;cursor:not-allowed}
+.sliders{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;padding:0 16px 15px}
+.slider-field{display:flex;flex-direction:column;gap:5px;min-width:0}
+.slider-head{display:flex;justify-content:space-between;color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:.07em}
+.slider-head output{color:var(--soft);font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--cyan);height:16px;margin:0}
+.main-grid{display:grid;grid-template-columns:minmax(290px, .82fr) minmax(0,2.18fr);gap:14px;margin-top:14px;align-items:start}
+.side-stack,.main-stack{display:grid;gap:14px;min-width:0}
+.side-note{padding:14px 16px;color:var(--muted);font-size:11px}
+.side-note strong{color:var(--soft);font-weight:650}
+.side-note p{margin:0 0 9px}.side-note p:last-child{margin:0}
+.prog-wrap{padding:12px 14px 15px;overflow:hidden}
+.steps{display:grid;grid-template-columns:repeat(8,minmax(100px,1fr));gap:8px;overflow-x:auto;padding:2px 1px 7px;scrollbar-color:#364958 #111720;scrollbar-width:thin}
+.step-card{position:relative;text-align:left;background:#0e151d;border:1px solid #293845;border-radius:10px;padding:10px 10px 9px;min-width:100px;color:var(--text);transition:.16s ease}
+.step-card:hover{border-color:#5c9492;transform:translateY(-1px)}
+.step-card.active{border-color:var(--cyan);box-shadow:inset 0 0 0 1px #7ad7d055;background:#13252a}
+.step-number{font-size:9px;letter-spacing:.13em;text-transform:uppercase;color:var(--muted)}
+.step-root{font-size:18px;font-weight:680;margin:5px 0 1px;font-variant-numeric:tabular-nums}
+.step-degree{color:var(--cyan);font-size:10px}
+.step-template{font-size:10px;color:#c1ced9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:7px}
+.step-meta{display:flex;justify-content:space-between;gap:4px;color:var(--muted);font-size:9px;margin-top:5px}
+.step-bar{height:3px;border-radius:3px;background:#263743;margin-top:9px;overflow:hidden}.step-bar i{display:block;height:100%;background:var(--cyan)}
+.viz-grid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(300px,.85fr);gap:14px}
+.canvas-panel{overflow:hidden;min-width:0}
+.canvas-area{position:relative;height:360px;background:radial-gradient(ellipse at center,#16242c 0,#0d141b 70%);}
+#spaceCanvas{display:block;width:100%;height:100%;touch-action:none}
+.canvas-overlay{position:absolute;left:14px;bottom:11px;color:#8398a7;font-size:10px;pointer-events:none}
+.canvas-key{position:absolute;top:11px;left:14px;display:flex;gap:12px;flex-wrap:wrap;font-size:10px;color:#93a6b5;pointer-events:none}
+.key-dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px;background:var(--cyan)}
+.key-line{display:inline-block;width:13px;border-top:2px solid var(--amber);margin:0 5px 3px 0}
+.space-foot{display:flex;justify-content:space-between;padding:9px 13px;border-top:1px solid #26334188;color:var(--muted);font-size:10px;gap:10px}
+.projection{background:#0d141c;color:#c6d4df;border:1px solid #2a3a47;border-radius:6px;padding:4px 7px;font-size:10px}
+.tonal-area{padding:8px 10px 12px}
+#tonalCanvas{width:100%;height:185px;display:block}
+.tonal-legend{display:flex;gap:12px;flex-wrap:wrap;color:var(--muted);font-size:10px;padding:0 4px}
+.tonal-legend span:before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--cyan);margin-right:5px}
+.tonal-legend .tones:before{background:var(--amber)}
+.lower-grid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(300px,.8fr);gap:14px}
+.inspect-body{padding:14px 16px}
+.inspect-title{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:12px}
+.inspect-title h3{margin:0;font-size:18px;font-weight:670}.inspect-title p{margin:3px 0 0;font-size:11px;color:var(--muted)}
+.score-pills{display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end}
+.pill{border:1px solid #324452;background:#15222c;border-radius:999px;padding:4px 7px;color:#bdcbd5;font-size:9px;white-space:nowrap}
+.pill strong{color:var(--cyan);font-weight:700}
+.metric-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px;margin:10px 0 14px}
+.metric{background:#0d151d;border:1px solid #243441;border-radius:8px;padding:9px 10px;min-width:0}
+.metric .k{font-size:9px;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+.metric .v{font-size:16px;font-weight:680;margin-top:4px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.metric .s{font-size:9px;color:var(--muted);margin-top:2px}
+.subsection{margin-top:15px}.subsection h4{font-size:10px;text-transform:uppercase;letter-spacing:.1em;color:#aabac7;margin:0 0 7px}
+table{width:100%;border-collapse:collapse;font-size:11px}
+th{text-align:left;color:#899ba9;font-size:9px;letter-spacing:.08em;text-transform:uppercase;font-weight:700;padding:6px 6px;border-bottom:1px solid #293945}
+td{padding:7px 6px;border-bottom:1px solid #26344188;color:#cad5de;font-variant-numeric:tabular-nums}
+tbody tr:last-child td{border-bottom:0}.num{text-align:right}.muted{color:var(--muted)}
+.tag{display:inline-block;border:1px solid #334754;border-radius:5px;padding:2px 5px;font-size:9px;color:#b5c8d2;white-space:nowrap}
+.tag.beat{border-color:#4c777a;color:#91d6d1}.tag.rough{border-color:#8b6c42;color:#efc37f}.tag.combo{border-color:#695e91;color:#c7b9fa}
+.comma-body{padding:12px 15px 15px}
+.comma-summary{font-size:11px;color:var(--muted);line-height:1.55;margin-bottom:10px}
+.comma-row{display:grid;grid-template-columns:74px 1fr 72px 64px;gap:8px;align-items:center;padding:8px 2px;border-top:1px solid #273540;font-size:10px}
+.comma-row .ratio{color:#dbe5ed;font-weight:650}.comma-row .bar{height:5px;border-radius:9px;background:#24323d;overflow:hidden}.comma-row .bar i{display:block;height:100%;background:var(--amber)}
+.comma-row .cents{text-align:right;color:#c3d0da;font-variant-numeric:tabular-nums}.comma-row .res{text-align:right;color:var(--cyan);font-variant-numeric:tabular-nums}
+.circle-box{margin-top:13px;padding:10px 11px;border:1px solid #2a3945;border-radius:8px;background:#0d151c}
+.circle-box .line1{font-size:11px;color:#d1dce5}.circle-box .line2{font-size:10px;color:var(--muted);margin-top:4px}
+.footer{margin-top:14px;padding:13px 15px;color:#81919e;font-size:10px;line-height:1.6}
+.footer a{color:#9bc9c9;text-decoration:none}.footer a:hover{text-decoration:underline}
+.footer strong{color:#bdcbd5}
+.empty{color:var(--muted);font-size:11px;padding:14px 0}
+.tiny{font-size:10px;color:var(--muted)}
+@media(max-width:1100px){.main-grid{grid-template-columns:1fr}.side-stack{grid-template-columns:1fr 1fr}.steps{grid-template-columns:repeat(8,110px)} }
+@media(max-width:800px){.app{padding:15px 12px 26px}.topbar{align-items:flex-start}.top-status{display:none}.controls{grid-template-columns:repeat(6,minmax(0,1fr))}.span2{grid-column:span 2}.span3{grid-column:span 3}.span4{grid-column:span 3}.span5{grid-column:span 6}.span6{grid-column:span 6}.sliders{grid-template-columns:repeat(2,minmax(0,1fr))}.viz-grid,.lower-grid{grid-template-columns:1fr}.side-stack{grid-template-columns:1fr}.canvas-area{height:320px}.metric-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:440px){h1{font-size:19px}.controls{grid-template-columns:repeat(2,minmax(0,1fr))}.span2,.span3,.span4,.span5,.span6{grid-column:span 2}.sliders{grid-template-columns:1fr 1fr}.step-card{min-width:96px}.comma-row{grid-template-columns:63px 1fr 61px 55px;gap:5px}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <div class="mark">⌘</div>
+      <div><div class="eyebrow">Harmonic navigation system</div><h1>LATTICE / ROOT MOTION LAB</h1><div class="subhead">Non-12-EDO progression generator · acoustic and tonal-space explorer</div></div>
+    </div>
+    <div class="top-status"><span><i class="status-dot"></i>LOCAL / OFFLINE</span><span id="statusText">Ready to generate</span></div>
+  </header>
+
+  <section class="panel">
+    <div class="panel-head"><h2>Seed the field</h2><span class="hint">Pitch material + rhythmic attractors</span></div>
+    <div class="controls">
+      <div class="field span2"><label for="edo">Equal division</label><select id="edo"><option>12</option><option>15</option><option>16</option><option>18</option><option>19</option><option>22</option><option>24</option><option>27</option><option selected>31</option><option>34</option><option>41</option><option>43</option><option>53</option><option>72</option></select></div>
+      <div class="field span2"><label for="seedNo">Search seed</label><input id="seedNo" type="number" min="1" max="99999999" value="314159"></div>
+      <div class="field span4"><label for="seedTones">Seed tones · Hz · first tone anchors the root</label><input id="seedTones" type="text" value="110, 137.5, 165" spellcheck="false"></div>
+      <div class="field span2"><label for="bpm">Tempo</label><div class="inline-field"><input id="bpm" type="number" min="30" max="240" step="1" value="96"><span class="unit">BPM</span></div></div>
+      <div class="field span2"><label for="length">Progression length</label><select id="length"><option value="5">5 chords</option><option value="6">6 chords</option><option value="8" selected>8 chords</option><option value="10">10 chords</option><option value="12">12 chords</option></select></div>
+      <div class="field span5"><label for="rhythm">Rhythm seed · event lengths in beats</label><input id="rhythm" type="text" value="1, 0.5, 0.5, 1, 1.5, 0.5" spellcheck="false"></div>
+      <div class="field span3"><label for="timbre">Spectrum model</label><select id="timbre"><option value="gamelan">Bright / gamelan-style harmonic proxy</option><option value="warm">Warm harmonic</option><option value="bright">Bright harmonic</option><option value="pure">Near-sine / pure</option></select></div>
+      <div class="field span4 actions">
+        <button class="btn primary" id="generate">Generate progression</button>
+        <button class="btn" id="randomize">New seed</button>
+        <button class="btn ghost" id="play">▶ Play</button>
+        <button class="btn ghost" id="stop" disabled>■ Stop</button>
+      </div>
+    </div>
+    <div class="sliders">
+      <div class="slider-field"><div class="slider-head"><label for="wVoice">Voice-leading</label><output id="oVoice">52</output></div><input id="wVoice" type="range" min="0" max="100" value="52"></div>
+      <div class="slider-field"><div class="slider-head"><label for="wPrime">Prime identity</label><output id="oPrime">76</output></div><input id="wPrime" type="range" min="0" max="100" value="76"></div>
+      <div class="slider-field"><div class="slider-head"><label for="wBeat">Beat / meter lock</label><output id="oBeat">60</output></div><input id="wBeat" type="range" min="0" max="100" value="60"></div>
+      <div class="slider-field"><div class="slider-head"><label for="wRough">Roughness aversion</label><output id="oRough">72</output></div><input id="wRough" type="range" min="0" max="100" value="72"></div>
+      <div class="slider-field"><div class="slider-head"><label for="wComma">Comma closure</label><output id="oComma">28</output></div><input id="wComma" type="range" min="0" max="100" value="28"></div>
+    </div>
+  </section>
+
+  <div class="main-grid">
+    <aside class="side-stack">
+      <section class="panel">
+        <div class="panel-head"><h2>Model notes</h2><span class="hint">How to read this field</span></div>
+        <div class="side-note">
+          <p><strong>Pitch-class route</strong> is the exact path on the selected EDO grid. The fifth cycle is determined by the gcd of its step generator and N.</p>
+          <p><strong>Prime lattice</strong> records the ideal ratio moves (3, 5, 7, 11, 13) that motivated each transition. Its 3D drawing is a projection, not a second tuning system.</p>
+          <p><strong>Comma ledger</strong> accumulates the cents difference between ideal ratio moves and their EDO step realizations. A comma is a vector inside the prime-exponent lattice, not an independent prime; voice-leading is a transformation cost, not another acoustic generator. Fixed-ET audio does not drift.</p>
+          <p><strong>Acoustic estimates</strong> use harmonic partials and a critical-band-scaled roughness proxy. The beat / roughness labels are practical bins, not universal physiological boundaries; combination tones are hypotheses, not guaranteed audible tones.</p>
+        </div>
+      </section>
+      <section class="panel">
+        <div class="panel-head"><h2>Transition key</h2><span class="hint">Candidate motion families</span></div>
+        <div class="side-note">
+          <p><strong style="color:var(--cyan)">Prime generators</strong> — fifth, major-third, harmonic-seventh, 11-limit and 13-limit moves.</p>
+          <p><strong style="color:var(--amber)">Comma moves</strong> — 81:80, 64:63, 126:125 and 225:224; an EDO may map one to zero, one or several steps.</p>
+          <p><strong style="color:var(--blue)">Voice moves</strong> — one- and two-step root inflections. These can preserve a root class while the chord's internal structure changes.</p>
+          <p class="tiny">Candidate choice balances chord harmonicity, partial roughness, voice motion, prime identity, beat-rate alignment and accumulated comma deviation.</p>
+        </div>
+      </section>
+    </aside>
+
+    <main class="main-stack">
+      <section class="panel">
+        <div class="panel-head"><h2>Generated route</h2><span class="hint" id="routeMeta">Select a node to inspect its sonority</span></div>
+        <div class="prog-wrap"><div class="steps" id="steps"></div></div>
+      </section>
+
+      <div class="viz-grid">
+        <section class="panel canvas-panel">
+          <div class="panel-head"><h2>Prime-lattice projection</h2><span class="hint">Drag to orbit · wheel to zoom</span></div>
+          <div class="canvas-area">
+            <canvas id="spaceCanvas" aria-label="Three-dimensional projection of the progression's prime lattice path"></canvas>
+            <div class="canvas-key"><span><i class="key-dot"></i>Chord roots</span><span><i class="key-line"></i>Progression path</span></div>
+            <div class="canvas-overlay">X: 3-prime / Y: 5-prime / Z: 7-prime · 11 and 13 obliquely projected · comma and voice vectors on the residual axis</div>
+          </div>
+          <div class="space-foot"><span id="coordText">Lattice origin · [0, 0, 0, 0, 0]</span><span>Orthographic view</span></div>
+        </section>
+        <section class="panel canvas-panel">
+          <div class="panel-head"><h2>Pitch-class terrain</h2><span class="hint">EDO steps × progression time</span></div>
+          <div class="tonal-area">
+            <canvas id="tonalCanvas" aria-label="Pitch class progression and chord tone map"></canvas>
+            <div class="tonal-legend"><span>Root path</span><span class="tones">Chord tones</span></div>
+          </div>
+          <div class="space-foot"><span id="tonalMeta">Pitch classes are octave-reduced</span><span id="tonalScale">12-step axis</span></div>
+        </section>
+      </div>
+
+      <div class="lower-grid">
+        <section class="panel">
+          <div class="panel-head"><h2>Selected sonority</h2><span class="hint" id="selectedMeta">Chord 1 / seed</span></div>
+          <div class="inspect-body" id="inspector"><div class="empty">Generate a progression to inspect its chord structure.</div></div>
+        </section>
+        <section class="panel">
+          <div class="panel-head"><h2>Comma / generator diagnostics</h2><span class="hint">Current EDO mapping</span></div>
+          <div class="comma-body" id="commaPanel"></div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <section class="panel footer">
+    <strong>Model scope.</strong> This is a compositional search heuristic, not a validated psychoacoustic predictor or a proof of perceived chord roots. It quantizes seeded tones to the selected EDO for subsequent generation while retaining the original frequencies in the seed chord. The timbre presets change harmonic partial amplitudes; they are not modal models of real inharmonic gamelan instruments. That requires measured or user-defined mode frequencies. <br>
+    Acoustic background: <a href="https://www.mpi.nl/publications/item66382/tonal-consonance-and-critical-bandwidth" target="_blank" rel="noopener">Plomp &amp; Levelt (1965), tonal consonance and critical bandwidth</a> · <a href="https://journals.physiology.org/doi/full/10.1152/physrev.00029.2012" target="_blank" rel="noopener">Robles & Recio-Spinoso (2012), auditory distortions and cochlear combination tones</a> · <a href="https://w.huygens-fokker.org/docs/terp31.html" target="_blank" rel="noopener">31-ET temperament and meantone structure</a>.
+  </section>
+</div>
+<script>
+'use strict';
+(() => {
+  const $ = id => document.getElementById(id);
+  const clamp = (x,a,b) => Math.max(a,Math.min(b,x));
+  const mod = (x,n) => ((x%n)+n)%n;
+  const cents = ratio => 1200*Math.log2(ratio);
+  const stepCents = n => 1200/n;
+  const fmt = (x,d=1) => Number.isFinite(x) ? x.toFixed(d) : '—';
+  const gcd = (a,b) => { a=Math.abs(a); b=Math.abs(b); while(b){const t=a%b;a=b;b=t;} return a||1; };
+  const primeRatios = [
+    {id:'p3',prime:3,label:'3:2 fifth',ratio:3/2,vec:[1,0,0,0,0,0],strength:1},
+    {id:'p5',prime:5,label:'5:4 third',ratio:5/4,vec:[0,1,0,0,0,0],strength:.96},
+    {id:'p7',prime:7,label:'7:4 harmonic seventh',ratio:7/4,vec:[0,0,1,0,0,0],strength:.95},
+    {id:'p11',prime:11,label:'11:8 interval',ratio:11/8,vec:[0,0,0,1,0,0],strength:.88},
+    {id:'p13',prime:13,label:'13:8 interval',ratio:13/8,vec:[0,0,0,0,1,0],strength:.84}
+  ];
+  const commaDefs = [
+    {id:'c81',label:'81:80',ratio:81/80,vec:[4,-1,0,0,0,0]},
+    {id:'c64',label:'64:63',ratio:64/63,vec:[-2,0,-1,0,0,0]},
+    {id:'c126',label:'126:125',ratio:126/125,vec:[2,-3,1,0,0,0]},
+    {id:'c225',label:'225:224',ratio:225/224,vec:[2,2,-1,0,0,0]}
+  ];
+  const templates = [
+    {id:'five',name:'5-limit 4:5:6',ratios:[1,5/4,3/2],desc:'Root · 5:4 · 3:2'},
+    {id:'sept',name:'Septimal 6:7:9',ratios:[1,7/6,3/2],desc:'Root · 7:6 · 3:2'},
+    {id:'sub',name:'Subminor colour',ratios:[1,7/6,5/4,3/2],desc:'7:6 · 5:4 · 3:2'},
+    {id:'neutral',name:'Neutral 9:11:15',ratios:[1,11/9,5/3],desc:'Root · 11:9 · 5:3'},
+    {id:'wide',name:'Wide 7-limit',ratios:[1,9/7,3/2],desc:'Root · 9:7 · 3:2'},
+    {id:'eleven',name:'11-limit upper',ratios:[1,11/8,3/2],desc:'Root · 11:8 · 3:2'},
+    {id:'thirteen',name:'13-limit colour',ratios:[1,13/11,13/8],desc:'Root · 13:11 · 13:8'},
+    {id:'harm7',name:'Harmonic seventh',ratios:[1,5/4,7/4],desc:'Root · 5:4 · 7:4'},
+    {id:'overtone',name:'4:5:6:7 overtone',ratios:[1,5/4,3/2,7/4],desc:'Root · 5:4 · 3:2 · 7:4'}
+  ];
+  const spectra = {
+    pure:[1,.11,.025,.008,.003,.0015,.0008,.0004],
+    warm:[1,.52,.27,.15,.085,.05,.03,.018],
+    bright:[1,.82,.62,.44,.3,.2,.13,.08],
+    gamelan:[1,.66,.48,.34,.25,.19,.14,.105]
+  };
+  let progression=[];
+  let selected=0;
+  let playToken=0;
+  let audioCtx=null;
+  let activeOsc=[];
+  let glState=null;
+  let yaw=.62,pitch=-.36,zoom=.88,drag=null;
+
+  function parseList(s, min=0, max=Infinity){
+    return String(s).split(/[\s,;]+/).map(x=>Number(x.trim())).filter(x=>Number.isFinite(x)&&x>=min&&x<=max);
+  }
+  function ratioFit(ratio,limit=17){
+    let best={score:0,err:Infinity,p:1,q:1,complexity:2};
+    for(let q=1;q<=limit;q++) for(let p=q+1;p<=limit*2;p++){
+      const r=p/q;if(r>2.00001)continue;
+      const e=Math.abs(cents(ratio/r));
+      const complexity=p+q;
+      const score=Math.exp(-e/34)*(1-.24*Math.min(1,(complexity-3)/26));
+      if(score>best.score)best={score,err:e,p,q,complexity};
+    }
+    return best;
+  }
+  function harmonicity(notes){
+    if(notes.length<2)return 1;
+    let sum=0,w=0;
+    for(let i=0;i<notes.length;i++)for(let j=i+1;j<notes.length;j++){
+      const r=Math.max(notes[i],notes[j])/Math.min(notes[i],notes[j]);
+      const fit=ratioFit(r,17);sum+=fit.score;w++;
+    }
+    return w?sum/w:1;
+  }
+  function erb(f){return 24.7*(4.37*f/1000+1);}
+  function roughness(notes,timbre){
+    const amps=spectra[timbre]||spectra.gamelan;const parts=[];
+    notes.forEach((f,ni)=>{for(let h=1;h<=amps.length;h++)parts.push({f:f*h,a:amps[h-1],n:ni});});
+    let total=0,weight=0;
+    for(let i=0;i<parts.length;i++)for(let j=i+1;j<parts.length;j++){
+      if(parts[i].n===parts[j].n)continue;
+      const lo=Math.min(parts[i].f,parts[j].f),hi=Math.max(parts[i].f,parts[j].f),d=hi-lo;
+      const w=parts[i].a*parts[j].a;
+      const s=.24/(.0207*lo+18.96);
+      const k=Math.max(0,Math.exp(-3.5*s*d)-Math.exp(-5.75*s*d));
+      total+=w*k;weight+=w;
+    }
+    return clamp(weight?total/weight/.20:0,0,1);
+  }
+  function pcDistanceCents(a,b){
+    const c=1200*Math.log2(a/b);return Math.abs(mod(c+600,1200)-600);
+  }
+  function octaveClassDistance(freq,root){
+    const c=1200*Math.log2(freq/root);return Math.abs(mod(c+600,1200)-600);
+  }
+  function buildCombinations(notes,rootHz,n){
+    const out=[];
+    for(let i=0;i<notes.length;i++)for(let j=i+1;j<notes.length;j++){
+      const f1=Math.min(notes[i],notes[j]),f2=Math.max(notes[i],notes[j]);
+      const spread=Math.log2(f2/f1);
+      const baseStrength=Math.exp(-2.1*spread);
+      const diff=f2-f1;
+      if(diff>=18&&diff<=4000){
+        const align=octaveClassDistance(diff,rootHz);
+        out.push({kind:'f₂−f₁',freq:diff,from:`${i+1}↔${j+1}`,strength:.48*baseStrength,align,step:mod(Math.round(n*Math.log2(diff/rootHz)),n)});
+      }
+      const cubic=2*f1-f2;
+      if(cubic>=18&&cubic<=4000){
+        const align=octaveClassDistance(cubic,rootHz);
+        out.push({kind:'2f₁−f₂',freq:cubic,from:`${i+1}↔${j+1}`,strength:.72*baseStrength,align,step:mod(Math.round(n*Math.log2(cubic/rootHz)),n)});
+      }
+    }
+    return out.sort((a,b)=>b.strength-a.strength).slice(0,12);
+  }
+  function beatPairs(notes,timbre){
+    const amps=spectra[timbre]||spectra.gamelan;const out=[];
+    for(let i=0;i<notes.length;i++)for(let j=i+1;j<notes.length;j++){
+      for(let h1=1;h1<=6;h1++)for(let h2=1;h2<=6;h2++){
+        const f1=notes[i]*h1,f2=notes[j]*h2,d=Math.abs(f2-f1);
+        if(d<.35||d>95)continue;
+        const lo=Math.min(f1,f2),mid=(f1+f2)/2,band=erb(mid);
+        let kind,tag;
+        if(d<.8){kind='slow drift';tag='slow';}
+        else if(d<=12){kind='rhythmic beat';tag='beat';}
+        else if(d<.25*band){kind='roughness peak';tag='rough';}
+        else if(d<band){kind='roughness shoulder';tag='rough';}
+        else {kind='resolved partials';tag='resolved';}
+        const weight=(amps[h1-1]*amps[h2-1])/(1+Math.abs(h1-h2)*.08);
+        out.push({d,kind,tag,weight,notes:`${i+1}:${h1} / ${j+1}:${h2}`,band,mid});
+      }
+    }
+    return out.sort((a,b)=>b.weight*(a.tag==='beat'?1.1:1)-a.weight*(b.tag==='beat'?1.1:1)).slice(0,10);
+  }
+  function rhythmTargets(bpm,rhythm){
+    const beat=bpm/60;const targets=[beat,beat*2,beat*4,beat*8];
+    rhythm.forEach(d=>{if(d>0)targets.push(beat/d);});
+    return [...new Set(targets.filter(x=>x>0&&x<20))];
+  }
+  function rhythmLock(beats,targets){
+    const b=beats.filter(x=>x.d<=12&&x.d>.35);
+    if(!b.length)return .28;
+    let best=0;
+    b.forEach(x=>targets.forEach(t=>{
+      const q=Math.exp(-2.25*Math.abs(Math.log2(x.d/t)));
+      const strength=clamp(x.weight*3.4,0,1);
+      best=Math.max(best,q*(.35+.65*strength));
+    }));
+    return clamp(best,0,1);
+  }
+  function acousticAnalysis(notes,rootHz,n,timbre,bpm,rhythm){
+    const h=harmonicity(notes),r=roughness(notes,timbre);
+    const beats=beatPairs(notes,timbre),combos=buildCombinations(notes,rootHz,n);
+    const targets=rhythmTargets(bpm,rhythm),rl=rhythmLock(beats,targets);
+    let support=0,compete=0,weight=0;
+    combos.forEach(c=>{
+      const align=Math.exp(-.5*Math.pow(c.align/42,2));
+      const v=c.strength*align;support+=v;weight+=c.strength;
+      if(c.align>90)compete+=c.strength;
+    });
+    const rootSupport=weight?clamp(support/weight,0,1):.22;
+    const ambiguity=weight?clamp(compete/weight,0,1):0;
+    return {harmonicity:h,roughness:r,beats,combos,rhythm:rl,rootSupport,ambiguity};
+  }
+  function makeMotions(n){
+    const out=[];
+    primeRatios.forEach(p=>{
+      for(const sign of [1,-1]){
+        const c=sign*cents(p.ratio),d=Math.round(c/stepCents(n));
+        out.push({id:p.id+(sign>0?'+':'-'),label:(sign>0?'↑ ':'↓ ')+p.label,prime:p.prime,sign,cents:c,delta:d,error:d*stepCents(n)-c,vec:p.vec.map(x=>x*sign),strength:p.strength,type:'prime'});
+      }
+    });
+    commaDefs.forEach(c=>{
+      for(const sign of [1,-1]){
+        const v=sign*cents(c.ratio),d=Math.round(v/stepCents(n));
+        out.push({id:c.id+(sign>0?'+':'-'),label:(sign>0?'↑ ':'↓ ')+c.label,prime:0,sign,cents:v,delta:d,error:d*stepCents(n)-v,vec:c.vec.map(x=>x*sign),strength:.66,type:'comma'});
+      }
+    });
+    for(const d of [1,2])for(const sign of [1,-1]){
+      const delta=d*sign,c=delta*stepCents(n);
+      out.push({id:`v${delta}`,label:`${sign>0?'↑':'↓'} ${d} EDO step${d>1?'s':''}`,prime:0,sign,cents:c,delta,error:0,vec:[0,0,0,0,0,delta],strength:.5,type:'voice'});
+    }
+    return out;
+  }
+  function mappedTemplate(t,n){
+    const offsets=[];t.ratios.forEach(r=>{
+      const s=mod(Math.round(n*Math.log2(r)),n);
+      if(!offsets.some(x=>x.step===s))offsets.push({step:s,ratio:r});
+    });
+    return offsets.length>=3?offsets:null;
+  }
+  function voiceLeading(a,b){
+    if(!a.length||!b.length)return .5;
+    const costs=[];
+    for(let i=0;i<a.length;i++){
+      let best=1200;
+      for(let j=0;j<b.length;j++)best=Math.min(best,pcDistanceCents(a[i],b[j]));
+      costs.push(best);
+    }
+    const reverse=[];
+    for(let j=0;j<b.length;j++){
+      let best=1200;for(let i=0;i<a.length;i++)best=Math.min(best,pcDistanceCents(b[j],a[i]));reverse.push(best);
+    }
+    const avg=(costs.reduce((x,y)=>x+y,0)+reverse.reduce((x,y)=>x+y,0))/(costs.length+reverse.length);
+    return Math.exp(-avg/360);
+  }
+  function seededRandom(seed){
+    let x=(seed>>>0)||1;
+    return () => {x^=x<<13;x^=x>>>17;x^=x<<5;return (x>>>0)/4294967296;};
+  }
+  function generate(){
+    const n=clamp(parseInt($('edo').value,10)||12,5,96);
+    const seed=parseList($('seedTones').value,20,8000).slice(0,6);
+    if(!seed.length){$('statusText').textContent='Enter at least one valid seed frequency';return;}
+    const base=seed[0],bpm=clamp(Number($('bpm').value)||96,30,240);
+    const rhythm=parseList($('rhythm').value,.05,8);const rhythmUsed=rhythm.length?rhythm:[1];
+    const len=clamp(parseInt($('length').value,10)||8,3,16);
+    const timbre=$('timbre').value;
+    const w={voice:Number($('wVoice').value)/100,prime:Number($('wPrime').value)/100,beat:Number($('wBeat').value)/100,rough:Number($('wRough').value)/100,comma:Number($('wComma').value)/100};
+    const seedSteps=seed.map(f=>Math.round(n*Math.log2(f/base)));
+    const motions=makeMotions(n),rand=seededRandom(parseInt($('seedNo').value,10)||1);
+    const initial={index:0,rootStep:0,rootHz:base,frequencies:seed.slice(),steps:seedSteps.slice(),template:'seed',templateName:'Seed sonority',move:{label:'Initial material',type:'seed',delta:0,cents:0,error:0,vec:[0,0,0,0,0,0]},commaDebt:0,coords:[0,0,0,0,0,0],score:1,localScore:1,analysis:null,voice:1};
+    initial.analysis=acousticAnalysis(initial.frequencies,initial.rootHz,n,timbre,bpm,rhythmUsed);
+    let beam=[{chords:[initial],current:initial,total:initial.analysis.harmonicity*.32+(1-initial.analysis.roughness)*.18,commaDebt:0,coords:[0,0,0,0,0,0],history:[0],templates:['seed'],moves:[]}];
+    const templateList=templates.map(t=>({t,offsets:mappedTemplate(t,n)})).filter(x=>x.offsets);
+    const targetRhythm=rhythmTargets(bpm,rhythmUsed);
+    for(let pos=1;pos<len;pos++){
+      const expanded=[];
+      for(const path of beam){
+        const perState=[];
+        for(const m of motions){
+          const rootStep=mod(path.current.rootStep+m.delta,n);
+          let rootHz=path.current.rootHz*Math.pow(2,m.delta/n);
+          while(rootHz<base*.5)rootHz*=2;
+          while(rootHz>base*2)rootHz/=2;
+          for(const item of templateList){
+            const freqs=item.offsets.map(o=>rootHz*Math.pow(2,o.step/n));
+            if(freqs.length<3)continue;
+            const an=acousticAnalysis(freqs,rootHz,n,timbre,bpm,rhythmUsed);
+            const vl=voiceLeading(path.current.frequencies,freqs);
+            const debt=path.commaDebt+m.error;
+            const recentRoot=path.history.slice(-4);
+            const repeated=recentRoot.includes(rootStep);
+            const immediateReturn=path.history.slice(-2).includes(rootStep);
+            const templateRepeat=path.templates.slice(-3).filter(x=>x===item.t.id).length;
+            const motionFamily=m.type==='prime'?`p${m.prime}`:m.type;
+            const familyRepeat=path.moves.slice(-3).filter(x=>x===motionFamily).length;
+            const exactRepeat=path.moves.slice(-2).includes(m.id);
+            const prime=m.type==='prime'?m.strength:(m.type==='comma'?.62:.34);
+            const commaCost=Math.min(1,Math.abs(debt)/150);
+            const penalties=(immediateReturn?.105:repeated?.045:0)+templateRepeat*.032+familyRepeat*.022+(exactRepeat?.055:0);
+            const local=.28*an.harmonicity+.15*(1-an.roughness*w.rough)+.14*(vl*w.voice)+.17*(prime*w.prime)+.13*(an.rootSupport)+.13*(an.rhythm*w.beat)-.07*an.ambiguity-.16*(commaCost*w.comma)-penalties;
+            const jitter=(rand()-.5)*.003;
+            const coords=path.coords.map((v,i)=>v+(m.vec[i]||0));
+            const chord={index:pos,rootStep,rootHz,frequencies:freqs,steps:item.offsets.map(o=>o.step),template:item.t.id,templateName:item.t.name,move:m,commaDebt:debt,coords,score:local,localScore:local,analysis:an,voice:vl,primeScore:prime};
+            perState.push({path,chord,score:local+jitter});
+          }
+        }
+        perState.sort((a,b)=>b.score-a.score);
+        const seen=new Set();let kept=0;
+        for(const entry of perState){
+          const key=entry.chord.rootStep+'|'+entry.chord.template;
+          if(seen.has(key))continue;seen.add(key);
+          const old=entry.path;
+          const next={chords:old.chords.concat(entry.chord),current:entry.chord,total:old.total+entry.score,commaDebt:entry.chord.commaDebt,coords:entry.chord.coords,history:old.history.concat(entry.chord.rootStep),templates:old.templates.concat(entry.chord.template),moves:old.moves.concat(entry.chord.move.type==='prime'?`p${entry.chord.move.prime}`:entry.chord.move.type)};
+          expanded.push(next);if(++kept>=18)break;
+        }
+      }
+      expanded.sort((a,b)=>(b.total/b.chords.length)-(a.total/a.chords.length));
+      const chosen=[],signatures=new Set();
+      for(const p of expanded){
+        const sig=p.history.slice(-3).join(',')+'|'+p.templates.slice(-2).join(',');
+        if(signatures.has(sig))continue;signatures.add(sig);chosen.push(p);if(chosen.length>=7)break;
+      }
+      beam=chosen.length?chosen:beam;
+    }
+    const best=beam[0];
+    progression=best.chords;
+    progression.forEach((c,i)=>{c.index=i;c.rhythmDuration=rhythmUsed[i%rhythmUsed.length]||1;});
+    selected=0;
+    $('statusText').textContent=`${n}-EDO · ${progression.length} sonorities`;
+    $('routeMeta').textContent=`${n}-EDO · average search score ${(best.total/progression.length).toFixed(3)} · seed ${$('seedNo').value}`;
+    renderAll();
+  }
+  function makeStepCard(c,i){
+    const el=document.createElement('button');el.className='step-card'+(i===selected?' active':'');el.type='button';
+    const quality=Math.round((c.analysis.harmonicity*.58+(1-c.analysis.roughness)*.42)*100);
+    el.innerHTML=`<div class="step-number">${String(i+1).padStart(2,'0')} · ${i===0?'SEED':'MOVE'}</div><div class="step-root">${String(c.rootStep).padStart(2,'0')} <span style="font-size:10px;color:#8da2b0">/ ${$('edo').value}</span></div><div class="step-degree">${i===0?'anchor':c.move.label}</div><div class="step-template">${c.templateName}</div><div class="step-meta"><span>${quality}% fit</span><span>${fmt(c.rhythmDuration||1,2)} beat</span></div><div class="step-bar"><i style="width:${quality}%"></i></div>`;
+    el.addEventListener('click',()=>{selected=i;renderAll();});return el;
+  }
+  function renderSteps(){
+    const el=$('steps');el.innerHTML='';progression.forEach((c,i)=>el.appendChild(makeStepCard(c,i)));
+  }
+  function renderInspector(){
+    const c=progression[selected];if(!c){$('inspector').innerHTML='<div class="empty">Generate a progression to inspect its chord structure.</div>';return;}
+    const n=Number($('edo').value),an=c.analysis;
+    $('selectedMeta').textContent=`Chord ${selected+1} / ${selected===0?'seed':c.move.label}`;
+    const notes=c.frequencies.map((f,i)=>({f,step:mod(Math.round(n*Math.log2(f/c.rootHz)),n),interval:cents(f/c.rootHz)}));
+    const beats=an.beats.slice(0,7),combos=an.combos.slice(0,6);
+    const pills=`<div class="score-pills"><span class="pill">Prime move <strong>${c.move.type==='seed'?'anchor':c.move.type}</strong></span><span class="pill">EDO displacement <strong>${c.move.delta||0}</strong></span><span class="pill">JI ledger <strong>${fmt(c.commaDebt,2)}¢</strong></span></div>`;
+    let html=`<div class="inspect-title"><div><h3>${c.templateName}</h3><p>Root degree ${c.rootStep} · ${fmt(c.rootHz,2)} Hz · ${c.frequencies.length} voices</p></div>${pills}</div>`;
+    html+=`<div class="metric-grid">
+      <div class="metric"><div class="k">Pair harmonicity</div><div class="v">${Math.round(an.harmonicity*100)}%</div><div class="s">simple-ratio fit</div></div>
+      <div class="metric"><div class="k">Roughness proxy</div><div class="v">${Math.round(an.roughness*100)}%</div><div class="s">partial spectrum</div></div>
+      <div class="metric"><div class="k">Rhythm lock</div><div class="v">${Math.round(an.rhythm*100)}%</div><div class="s">beat / meter match</div></div>
+      <div class="metric"><div class="k">Root evidence</div><div class="v">${Math.round(an.rootSupport*100)}%</div><div class="s">combination-tone alignment</div></div>
+      <div class="metric"><div class="k">Voice fit</div><div class="v">${Math.round((c.voice??1)*100)}%</div><div class="s">parsimonious motion</div></div>
+      <div class="metric"><div class="k">Root ambiguity</div><div class="v">${Math.round(an.ambiguity*100)}%</div><div class="s">competing tone classes</div></div>
+    </div>`;
+    html+=`<div class="subsection"><h4>Voices · EDO degrees and actual frequencies</h4><table><thead><tr><th>Voice</th><th>Degree</th><th class="num">Frequency</th><th class="num">Interval from root</th></tr></thead><tbody>`;
+    notes.forEach((x,i)=>html+=`<tr><td>V${i+1}</td><td><span class="tag">${x.step} / ${n}</span></td><td class="num">${fmt(x.f,2)} Hz</td><td class="num">${fmt(x.interval,1)}¢</td></tr>`);
+    html+='</tbody></table></div>';
+    html+=`<div class="subsection"><h4>Inter-tone partial interactions</h4>`;
+    if(beats.length){html+=`<table><thead><tr><th>Partial pair</th><th>Regime</th><th class="num">Δf</th><th class="num">ERB</th></tr></thead><tbody>`;beats.forEach(b=>{const cls=b.tag==='beat'?'beat':b.tag==='rough'?'rough':'';html+=`<tr><td>${b.notes}</td><td><span class="tag ${cls}">${b.kind}</span></td><td class="num">${fmt(b.d,2)} Hz</td><td class="num">${fmt(b.band,1)} Hz</td></tr>`;});html+='</tbody></table>';}else html+='<div class="empty">No close cross-partial interactions found in the displayed range.</div>';
+    html+='</div>';
+    html+=`<div class="subsection"><h4>Combination-tone candidates · not guaranteed percepts</h4>`;
+    if(combos.length){html+=`<table><thead><tr><th>Model term</th><th>Source voices</th><th class="num">Frequency</th><th class="num">Root-class distance</th></tr></thead><tbody>`;combos.forEach(x=>html+=`<tr><td><span class="tag combo">${x.kind}</span></td><td>${x.from}</td><td class="num">${fmt(x.freq,1)} Hz</td><td class="num">${fmt(x.align,1)}¢</td></tr>`);html+='</tbody></table>';}else html+='<div class="empty">No candidate in the chosen audible analysis range.</div>';
+    html+='</div>';
+    $('inspector').innerHTML=html;
+  }
+  function renderComma(){
+    const n=Number($('edo').value),g=Math.round(n*Math.log2(3/2)),d=gcd(n,g),length=n/d,octaves=g/d;
+    let html=`<div class="comma-summary">Prime intervals and commas are mapped separately. Prime mappings define the available harmonic generators; comma relations test what the selected EDO identifies or leaves distinct.</div>`;
+    html+=`<div class="subsection"><h4>Prime generator mappings</h4><table><thead><tr><th>Ratio</th><th>Role</th><th class="num">EDO steps</th><th class="num">Error</th></tr></thead><tbody>`;
+    primeRatios.forEach(p=>{const cs=cents(p.ratio),st=Math.round(n*cs/1200),err=st*stepCents(n)-cs;html+=`<tr><td><span class="tag">${p.label.split(' ')[0]}</span></td><td>${p.label.replace(/^\d+:\d+ /,'')}</td><td class="num">${st} / ${n}</td><td class="num">${err>=0?'+':''}${fmt(err,2)}¢</td></tr>`;});
+    html+=`</tbody></table></div><div class="subsection"><h4>Comma residuals</h4>`;
+    commaDefs.forEach(c=>{
+      const cs=cents(c.ratio),fraction=n*cs/1200,nearest=Math.round(fraction),res=nearest*stepCents(n)-cs;
+      const pct=clamp(Math.abs(fraction)/1.2*100,3,100);
+      html+=`<div class="comma-row"><div class="ratio">${c.label}</div><div class="bar"><i style="width:${pct}%"></i></div><div class="cents">${fmt(cs,2)}¢</div><div class="res">${nearest} step · ${res>=0?'+':''}${fmt(res,1)}¢</div></div>`;
+    });
+    const major3=Math.round(n*cents(5/4)/1200),syntonicRelation=4*g-2*n-major3;
+    const fifthErr=stepCents(n)*g-cents(3/2),cycleErr=length*fifthErr;
+    html+=`<div class="circle-box"><div class="line1"><strong>Fifth generator:</strong> ${g} / ${n} steps · gcd ${d} · ${d} ring${d===1?'':'s'} · cycle length ${length}</div><div class="line2">Cycle spans ${octaves} octave(s). Accumulated fifth error over the EDO cycle: ${cycleErr>=0?'+':''}${fmt(cycleErr,2)}¢ relative to pure fifths. This is the cycle's Pythagorean closure discrepancy, not drift during normal EDO playback.</div><div class="line2">Syntonic mapping: 4×${g} − 2×${n} − ${major3} = <strong style="color:${syntonicRelation===0?'var(--cyan)':'var(--amber)'}">${syntonicRelation} EDO step(s)</strong>. Zero means this particular 3/5 mapping tempers out 81:80.</div></div>`;
+    if(progression.length){const final=progression[progression.length-1];html+=`<div class="circle-box"><div class="line1"><strong>Generated route ledger:</strong> ${final.commaDebt>=0?'+':''}${fmt(final.commaDebt,2)} cents</div><div class="line2">Sum of ideal generator intervals minus their realized EDO steps along the selected path. The path can deliberately accumulate or cancel this discrepancy.</div></div>`;}
+    $('commaPanel').innerHTML=html;
+  }
+  function renderTonal(){
+    const canvas=$('tonalCanvas'),ctx=canvas.getContext('2d');if(!ctx)return;
+    const rect=canvas.getBoundingClientRect(),dpr=Math.max(1,Math.min(2,window.devicePixelRatio||1));
+    canvas.width=Math.max(1,Math.floor(rect.width*dpr));canvas.height=Math.max(1,Math.floor(rect.height*dpr));
+    ctx.setTransform(dpr,0,0,dpr,0,0);const w=rect.width,h=rect.height,n=Number($('edo').value);
+    ctx.clearRect(0,0,w,h);const left=31,right=12,top=10,bottom=20,pw=w-left-right,ph=h-top-bottom;
+    ctx.font='9px ui-sans-serif,system-ui';ctx.textBaseline='middle';
+    for(let k=0;k<=4;k++){const y=top+ph*k/4;ctx.strokeStyle='#253540';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(left,y);ctx.lineTo(w-right,y);ctx.stroke();ctx.fillStyle='#80919e';ctx.fillText(String(k),5,y);}
+    for(let s=0;s<n;s++){
+      const x=left+pw*s/Math.max(1,n-1);
+      if(n<=32||s%Math.ceil(n/24)===0){ctx.strokeStyle=s===0?'#52616a':'#1c2a34';ctx.beginPath();ctx.moveTo(x,top);ctx.lineTo(x,top+ph);ctx.stroke();}
+    }
+    if(progression.length){
+      const xFor=s=>left+pw*s/Math.max(1,n-1),yFor=i=>top+ph*(i/(Math.max(1,progression.length-1)));
+      ctx.strokeStyle='#e7b66c';ctx.lineWidth=1.8;ctx.beginPath();progression.forEach((c,i)=>{const x=xFor(c.rootStep),y=yFor(i);if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);});ctx.stroke();
+      progression.forEach((c,i)=>{
+        const y=yFor(i);
+        c.steps.forEach((s,j)=>{const x=xFor(s);ctx.beginPath();ctx.fillStyle=j===0?'#efc37f':'#75c6c2';ctx.arc(x,y,selected===i&&j===0?4.7:3.0,0,Math.PI*2);ctx.fill();});
+        ctx.fillStyle='#8fa0ad';ctx.fillText(String(i+1),left-17,y);
+      });
+    }
+    ctx.fillStyle='#8b9ba8';ctx.textAlign='left';ctx.fillText('0',left, h-7);ctx.textAlign='right';ctx.fillText(String(n-1),w-right,h-7);ctx.textAlign='left';
+    $('tonalScale').textContent=`${n}-step axis`;
+  }
+  function projectCoords(c){
+    const [e3,e5,e7,e11,e13,ec]=c;
+    return [e3+.35*e11+.35*e13+.18*ec,e5+.35*e11-.35*e13-.18*ec,e7-.35*e11+.35*e13+.24*ec];
+  }
+  function initGL(){
+    const canvas=$('spaceCanvas');let gl=canvas.getContext('webgl',{antialias:true,alpha:true})||canvas.getContext('experimental-webgl');
+    if(!gl){$('coordText').textContent='WebGL unavailable — tonal map remains available';return null;}
+    const vs=`attribute vec3 aPos;attribute vec4 aColor;uniform float uYaw;uniform float uPitch;uniform float uZoom;uniform float uPoint;varying vec4 vColor;void main(){float cy=cos(uYaw),sy=sin(uYaw);vec3 r=vec3(cy*aPos.x+sy*aPos.z,aPos.y,-sy*aPos.x+cy*aPos.z);float cp=cos(uPitch),sp=sin(uPitch);r=vec3(r.x,cp*r.y-sp*r.z,sp*r.y+cp*r.z);gl_Position=vec4(r.x*uZoom,r.y*uZoom,r.z*.58+0.18,1.0);gl_PointSize=uPoint;vColor=aColor;}`;
+    const fs=`precision mediump float;varying vec4 vColor;uniform float uRound;void main(){if(uRound>.5){vec2 q=gl_PointCoord-vec2(.5);if(dot(q,q)>.25)discard;}gl_FragColor=vColor;}`;
+    function shader(type,src){const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)){console.warn(gl.getShaderInfoLog(s));return null;}return s;}
+    const v=shader(gl.VERTEX_SHADER,vs),f=shader(gl.FRAGMENT_SHADER,fs);if(!v||!f)return null;
+    const p=gl.createProgram();gl.attachShader(p,v);gl.attachShader(p,f);gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS)){console.warn(gl.getProgramInfoLog(p));return null;}
+    gl.useProgram(p);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.enable(gl.DEPTH_TEST);
+    const buf=gl.createBuffer();return {gl,p,buf,loc:{pos:gl.getAttribLocation(p,'aPos'),col:gl.getAttribLocation(p,'aColor'),yaw:gl.getUniformLocation(p,'uYaw'),pitch:gl.getUniformLocation(p,'uPitch'),zoom:gl.getUniformLocation(p,'uZoom'),point:gl.getUniformLocation(p,'uPoint'),round:gl.getUniformLocation(p,'uRound')}};
+  }
+  function drawGL(primitive,verts,pointSize=5,round=false){
+    const s=glState;if(!s||!verts.length)return;const {gl,p,buf,loc}=s;
+    const data=new Float32Array(verts.length*7);verts.forEach((v,i)=>{const o=i*7;data[o]=v[0];data[o+1]=v[1];data[o+2]=v[2];data[o+3]=v[3];data[o+4]=v[4];data[o+5]=v[5];data[o+6]=v[6];});
+    gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,data,gl.DYNAMIC_DRAW);gl.useProgram(p);
+    gl.enableVertexAttribArray(loc.pos);gl.vertexAttribPointer(loc.pos,3,gl.FLOAT,false,28,0);
+    gl.enableVertexAttribArray(loc.col);gl.vertexAttribPointer(loc.col,4,gl.FLOAT,false,28,12);
+    gl.uniform1f(loc.yaw,yaw);gl.uniform1f(loc.pitch,pitch);gl.uniform1f(loc.zoom,zoom);gl.uniform1f(loc.point,pointSize);gl.uniform1f(loc.round,round?1:0);
+    gl.drawArrays(primitive,0,verts.length);
+  }
+  function resizeGL(){
+    const s=glState;if(!s)return;const c=$('spaceCanvas'),r=c.getBoundingClientRect(),dpr=Math.max(1,Math.min(2,window.devicePixelRatio||1));
+    c.width=Math.floor(r.width*dpr);c.height=Math.floor(r.height*dpr);s.gl.viewport(0,0,c.width,c.height);
+  }
+  function renderSpace(){
+    if(!glState)glState=initGL();if(!glState)return;resizeGL();const {gl}=glState;gl.clearColor(.035,.055,.07,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+    const grid=[];const col=[.16,.23,.28,.48];
+    for(let i=-4;i<=4;i++){
+      let t=i/4;
+      grid.push([-1,t,0,...col],[1,t,0,...col], [t,-1,0,...col],[t,1,0,...col]);
+    }
+    const axes=[[-1,0,0,.38,.53,.58,.9],[1,0,0,.38,.53,.58,.9],[0,-1,0,.38,.53,.58,.9],[0,1,0,.38,.53,.58,.9],[0,0,-1,.38,.53,.58,.9],[0,0,1,.38,.53,.58,.9]];
+    drawGL(gl.LINES,grid.concat(axes),1,false);
+    if(!progression.length)return;
+    const coords=progression.map(c=>projectCoords(c.coords));
+    const min=[0,1,2].map(k=>Math.min(...coords.map(p=>p[k]))),max=[0,1,2].map(k=>Math.max(...coords.map(p=>p[k])));
+    const span=Math.max(1,...max.map((x,i)=>x-min[i]));
+    const norm=coords.map(p=>p.map((x,i)=>((x-(min[i]+max[i])/2)/span)*1.62));
+    const line=[];norm.forEach((p,i)=>{if(i>0){const prev=norm[i-1];line.push([...prev,.91,.67,.36,.95],[...p,.91,.67,.36,.95]);}});
+    drawGL(gl.LINES,line,2,false);
+    const points=norm.map((p,i)=>[...p,...(i===selected?[.48,.95,.9,1]:[.45,.76,.76,.9])]);
+    drawGL(gl.POINTS,points,selected===0?13:11,true);
+    const c=progression[selected];if(c){const v=c.coords.map(x=>fmt(x,0)).join(', ');$('coordText').textContent=`Chord ${selected+1} · prime vector [${v}] · EDO degree ${c.rootStep}`;}
+  }
+  function renderAll(){renderSteps();renderInspector();renderComma();renderTonal();renderSpace();}
+  function stopPlayback(){
+    playToken++;activeOsc.forEach(o=>{try{o.stop();}catch(e){}});activeOsc=[];$('play').disabled=false;$('stop').disabled=true;
+  }
+  function ensureAudio(){
+    if(!audioCtx){const Ctx=window.AudioContext||window.webkitAudioContext;if(!Ctx){$('statusText').textContent='Web Audio is not supported in this browser';return null;}audioCtx=new Ctx();}
+    if(audioCtx.state==='suspended')audioCtx.resume();return audioCtx;
+  }
+  function scheduleChord(chord,start,duration,token){
+    const ctx=audioCtx,master=ctx.createGain();master.gain.value=.18;master.connect(ctx.destination);
+    const amps=spectra[$('timbre').value]||spectra.gamelan;
+    chord.frequencies.forEach((freq,ni)=>{
+      const env=ctx.createGain();env.gain.setValueAtTime(.0001,start);env.gain.linearRampToValueAtTime(.20/Math.sqrt(chord.frequencies.length),start+.035);env.gain.setValueAtTime(.17/Math.sqrt(chord.frequencies.length),start+Math.max(.05,duration*.72));env.gain.exponentialRampToValueAtTime(.0001,start+duration);env.connect(master);
+      for(let h=1;h<=Math.min(6,amps.length);h++){
+        if(amps[h-1]<.008)continue;
+        const osc=ctx.createOscillator(),gain=ctx.createGain();osc.type='sine';osc.frequency.setValueAtTime(freq*h,start);gain.gain.value=amps[h-1];osc.connect(gain);gain.connect(env);osc.start(start);osc.stop(start+duration+.03);activeOsc.push(osc);
+      }
+    });
+    setTimeout(()=>{if(token===playToken)master.disconnect();},Math.max(0,(start+duration-ctx.currentTime)*1000+120));
+  }
+  function playProgression(){
+    if(!progression.length)return;stopPlayback();const ctx=ensureAudio();if(!ctx)return;
+    const token=playToken;$('play').disabled=true;$('stop').disabled=false;
+    let t=ctx.currentTime+.08;const bpm=clamp(Number($('bpm').value)||96,30,240),rhythm=parseList($('rhythm').value,.05,8);const pattern=rhythm.length?rhythm:[1];
+    progression.forEach((c,i)=>{
+      const dur=60/bpm*(pattern[i%pattern.length]||1)*.92;
+      scheduleChord(c,t,dur,token);
+      setTimeout(()=>{if(token===playToken){selected=i;renderSteps();renderInspector();renderTonal();renderSpace();}},Math.max(0,(t-ctx.currentTime)*1000));
+      t+=60/bpm*(pattern[i%pattern.length]||1);
+    });
+    setTimeout(()=>{if(token===playToken){activeOsc=[];$('play').disabled=false;$('stop').disabled=true;}},Math.max(0,(t-ctx.currentTime)*1000+100));
+  }
+  function updateSliderOutputs(){['Voice','Prime','Beat','Rough','Comma'].forEach(x=>{$('o'+x).value=$('w'+x).value;});}
+  function installEvents(){
+    $('generate').addEventListener('click',()=>{stopPlayback();generate();});
+    $('randomize').addEventListener('click',()=>{$('seedNo').value=String(1+Math.floor(Math.random()*99999999));stopPlayback();generate();});
+    $('play').addEventListener('click',playProgression);$('stop').addEventListener('click',stopPlayback);
+    ['wVoice','wPrime','wBeat','wRough','wComma'].forEach(id=>$(id).addEventListener('input',updateSliderOutputs));
+    $('edo').addEventListener('change',()=>{stopPlayback();generate();});
+    $('timbre').addEventListener('change',()=>{if(progression.length)generate();});
+    const canvas=$('spaceCanvas');
+    canvas.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,yaw,pitch};canvas.setPointerCapture(e.pointerId);});
+    canvas.addEventListener('pointermove',e=>{if(!drag)return;yaw=drag.yaw+(e.clientX-drag.x)*.008;pitch=clamp(drag.pitch+(e.clientY-drag.y)*.008,-1.35,1.35);renderSpace();});
+    canvas.addEventListener('pointerup',()=>{drag=null;});canvas.addEventListener('pointercancel',()=>{drag=null;});
+    canvas.addEventListener('wheel',e=>{e.preventDefault();zoom=clamp(zoom*(e.deltaY>0?.92:1.08),.45,1.55);renderSpace();},{passive:false});
+    window.addEventListener('resize',()=>{renderTonal();renderSpace();});
+  }
+  updateSliderOutputs();installEvents();generate();
+})();
+</script>
+</body>
+</html>
