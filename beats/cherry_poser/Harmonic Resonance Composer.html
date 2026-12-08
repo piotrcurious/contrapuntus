@@ -1,0 +1,1709 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HarmoniX // Dan Cherry Harmonic Resonance & WebGL Composer</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #07090e;
+            color: #e2e8f0;
+            overflow-x: hidden;
+            user-select: none;
+        }
+        .mono {
+            font-family: 'JetBrains Mono', monospace;
+        }
+        /* Custom glassmorphism panels */
+        .glass-panel {
+            background: rgba(13, 18, 28, 0.78);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1px solid rgba(99, 179, 237, 0.16);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.45);
+        }
+        .glass-btn {
+            background: rgba(30, 41, 59, 0.65);
+            border: 1px solid rgba(148, 163, 184, 0.2);
+            transition: all 0.18s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .glass-btn:hover {
+            background: rgba(56, 189, 248, 0.22);
+            border-color: rgba(56, 189, 248, 0.6);
+            transform: translateY(-1px);
+        }
+        .glass-btn.active {
+            background: linear-gradient(135deg, rgba(14, 165, 233, 0.45), rgba(139, 92, 246, 0.45));
+            border-color: #38bdf8;
+            box-shadow: 0 0 15px rgba(56, 189, 248, 0.35);
+            color: #ffffff;
+        }
+        /* Custom range slider */
+        input[type=range] {
+            -webkit-appearance: none;
+            background: transparent;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 14px;
+            width: 14px;
+            border-radius: 50%;
+            background: #38bdf8;
+            cursor: pointer;
+            margin-top: -5px;
+            box-shadow: 0 0 8px rgba(56, 189, 248, 0.8);
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 4px;
+            cursor: pointer;
+            background: rgba(148, 163, 184, 0.25);
+            border-radius: 2px;
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(15, 23, 42, 0.5);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(56, 189, 248, 0.3);
+            border-radius: 3px;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col relative">
+
+    <!-- Fullscreen 3D WebGL Background Viewport -->
+    <div id="webgl-container" class="fixed inset-0 z-0"></div>
+
+    <!-- Top Navigation & Harmonic Telemetry Bar -->
+    <header class="relative z-10 glass-panel border-b border-sky-500/20 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+            <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-sky-400 via-indigo-500 to-purple-600 flex items-center justify-center shadow-lg shadow-sky-500/30">
+                <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3"></path>
+                </svg>
+            </div>
+            <div>
+                <div class="flex items-center gap-2">
+                    <h1 class="text-base sm:text-lg font-bold tracking-tight text-white">HarmoniX <span class="text-sky-400 font-normal">3D</span></h1>
+                    <span class="text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-300 border border-sky-500/30">Dan Cherry Harmonic Engine</span>
+                </div>
+                <p class="text-xs text-slate-400 hidden sm:block">Overtone Geometry, Just Intonation vs. Equal Temperament & Voice-Leading Visualizer</p>
+            </div>
+        </div>
+
+        <!-- Master Audio Init & Transport Controls -->
+        <div class="flex flex-wrap items-center gap-2">
+            <button id="audio-power-btn" class="px-3.5 py-2 rounded-xl font-medium text-xs sm:text-sm flex items-center gap-2 bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white shadow-lg shadow-emerald-500/25 transition">
+                <span id="power-dot" class="w-2 h-2 rounded-full bg-white animate-pulse"></span>
+                <span id="power-label">Start Audio Engine</span>
+            </button>
+
+            <div class="flex items-center bg-slate-900/80 rounded-xl p-1 border border-slate-700/60">
+                <button id="play-seq-btn" class="px-3 py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:text-white hover:bg-slate-800 transition flex items-center gap-1.5">
+                    <svg id="play-icon" class="w-3.5 h-3.5 text-sky-400" fill="currentColor" viewBox="0 0 20 20"><path d="M6.3 2.841A1.5 1.5 0 004 4.11V15.89a1.5 1.5 0 002.3 1.269l9.344-5.89a1.5 1.5 0 000-2.538L6.3 2.84z"/></svg>
+                    <span id="play-seq-text">Play Progression</span>
+                </button>
+                <div class="h-4 w-[1px] bg-slate-700 mx-1"></div>
+                <div class="flex items-center gap-1.5 px-2">
+                    <span class="text-[11px] text-slate-400">BPM</span>
+                    <input id="bpm-input" type="number" value="76" min="40" max="180" class="w-12 bg-slate-800 text-center text-xs mono text-sky-300 rounded px-1 py-0.5 border border-slate-700 focus:outline-none focus:border-sky-400">
+                </div>
+            </div>
+
+            <button id="panic-btn" title="Silence all voices" class="glass-btn px-2.5 py-2 rounded-xl text-xs text-rose-300 hover:text-rose-200 hover:border-rose-500/50">
+                All Notes Off
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Interactive Workspace Overlay -->
+    <main class="relative z-10 flex-1 flex flex-col lg:flex-row justify-between p-3 sm:p-4 gap-4 pointer-events-none">
+
+        <!-- Left Column: Harmonic Theory, Tuning & Synth Engine -->
+        <aside class="w-full lg:w-80 xl:w-96 flex flex-col gap-3 pointer-events-auto max-h-[calc(100vh-180px)] overflow-y-auto pr-1">
+
+            <!-- Active Harmonic Analysis Card -->
+            <div class="glass-panel rounded-2xl p-4">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-[11px] font-semibold uppercase tracking-wider text-sky-400">Harmonic Telemetry</span>
+                    <span id="consonance-badge" class="text-[11px] mono px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">Consonance: --%</span>
+                </div>
+                <div class="flex items-baseline justify-between">
+                    <h2 id="active-chord-name" class="text-lg font-bold text-white tracking-tight">C Major 9 (Overtone 4:5:6:7:9)</h2>
+                    <span id="fundamental-readout" class="text-xs mono text-slate-400">f₀ = 130.81 Hz</span>
+                </div>
+                <p id="cherry-concept-desc" class="text-xs text-slate-300/90 mt-1.5 leading-relaxed">
+                    Dan Cherry's harmonic axis aligns natural overtone ratios (4:5:6:7:9) with geometric phase locking, eliminating acoustic beating found in 12-TET.
+                </p>
+
+                <!-- Active Interval Ratios Pill Strip -->
+                <div id="active-ratios-strip" class="flex flex-wrap gap-1.5 mt-3 pt-2.5 border-t border-slate-700/50">
+                    <!-- Populated dynamically -->
+                </div>
+            </div>
+
+            <!-- Tuning System & Fundamental Control -->
+            <div class="glass-panel rounded-2xl p-4 space-y-3">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-slate-300">Intonation & Lattice Geometry</span>
+                    <span id="tuning-drift-label" class="text-[11px] mono text-amber-300">0.0¢ Beat Drift</span>
+                </div>
+
+                <!-- Tuning Toggle -->
+                <div class="grid grid-cols-2 gap-2">
+                    <button id="tune-ji-btn" class="glass-btn active py-2 px-3 rounded-xl text-xs font-medium text-center">
+                        <div>5-Limit Just Intonation</div>
+                        <div class="text-[10px] text-sky-300/80 font-normal">Pure Integer Ratios</div>
+                    </button>
+                    <button id="tune-et-btn" class="glass-btn py-2 px-3 rounded-xl text-xs font-medium text-center">
+                        <div>12-Tone Equal (12-TET)</div>
+                        <div class="text-[10px] text-slate-400 font-normal">2^(n/12) Irrational</div>
+                    </button>
+                </div>
+
+                <!-- Visualization Mode Selector -->
+                <div>
+                    <label class="block text-[11px] text-slate-400 mb-1.5">3D WebGL Harmonic Topology</label>
+                    <div class="grid grid-cols-3 gap-1.5">
+                        <button data-viz="tonnetz" class="viz-mode-btn glass-btn active py-1.5 px-2 rounded-lg text-[11px] font-medium">Tonnetz Lattice</button>
+                        <button data-viz="spiral" class="viz-mode-btn glass-btn py-1.5 px-2 rounded-lg text-[11px] font-medium">Overtone Spiral</button>
+                        <button data-viz="torus" class="viz-mode-btn glass-btn py-1.5 px-2 rounded-lg text-[11px] font-medium">Resonant Torus</button>
+                    </div>
+                </div>
+
+                <!-- Fundamental Root Note -->
+                <div>
+                    <div class="flex justify-between text-xs mb-1">
+                        <span class="text-slate-400">Fundamental Root (f₀)</span>
+                        <span id="root-note-label" class="mono text-sky-300 font-semibold">C3 (130.81 Hz)</span>
+                    </div>
+                    <div class="grid grid-cols-6 gap-1" id="root-selector">
+                        <!-- Root note buttons injected via JS -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Polyphonic Timbre & Overtone Sculptor -->
+            <div class="glass-panel rounded-2xl p-4 space-y-3">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-slate-300">Polyphonic Timbre & Partials</span>
+                    <span id="waveform-label" class="text-[11px] mono text-purple-300">Harmonic Additive</span>
+                </div>
+
+                <div class="grid grid-cols-4 gap-1.5">
+                    <button data-wave="harmonic" class="wave-btn glass-btn active py-1.5 rounded-lg text-[11px]">Additive</button>
+                    <button data-wave="sine" class="wave-btn glass-btn py-1.5 rounded-lg text-[11px]">Pure Sine</button>
+                    <button data-wave="triangle" class="wave-btn glass-btn py-1.5 rounded-lg text-[11px]">Triangle</button>
+                    <button data-wave="sawtooth" class="wave-btn glass-btn py-1.5 rounded-lg text-[11px]">Warm Saw</button>
+                </div>
+
+                <div class="space-y-2.5 pt-1">
+                    <div>
+                        <div class="flex justify-between text-[11px] mb-1">
+                            <span class="text-slate-400">Overtone Series Shimmer (2f–8f)</span>
+                            <span id="overtone-val" class="mono text-sky-300">45%</span>
+                        </div>
+                        <input id="overtone-slider" type="range" min="0" max="100" value="45" class="w-full">
+                    </div>
+
+                    <div>
+                        <div class="flex justify-between text-[11px] mb-1">
+                            <span class="text-slate-400">Resonant Lowpass Cutoff</span>
+                            <span id="filter-val" class="mono text-sky-300">2400 Hz</span>
+                        </div>
+                        <input id="filter-slider" type="range" min="200" max="8000" value="2400" class="w-full">
+                    </div>
+
+                    <div>
+                        <div class="flex justify-between text-[11px] mb-1">
+                            <span class="text-slate-400">Spatial Cathedral Reverb</span>
+                            <span id="reverb-val" class="mono text-sky-300">38%</span>
+                        </div>
+                        <input id="reverb-slider" type="range" min="0" max="100" value="38" class="w-full">
+                    </div>
+                </div>
+            </div>
+
+        </aside>
+
+        <!-- Center Floating Hint for 3D Interaction -->
+        <div class="hidden xl:flex flex-col items-center justify-end pb-2 pointer-events-none">
+            <div class="glass-panel px-4 py-1.5 rounded-full text-[11px] text-slate-300 flex items-center gap-3">
+                <span>🖱️ Drag to Orbit 3D Lattice</span>
+                <span class="text-slate-600">•</span>
+                <span>🔍 Scroll to Zoom</span>
+                <span class="text-slate-600">•</span>
+                <span>🎹 Click Harmonic Nodes or Keys to Excite Resonance</span>
+            </div>
+        </div>
+
+        <!-- Right Column: Dan Cherry Chord Structures, Voice Leading & FFT Scope -->
+        <aside class="w-full lg:w-80 xl:w-96 flex flex-col gap-3 pointer-events-auto max-h-[calc(100vh-180px)] overflow-y-auto pl-1">
+
+            <!-- Real-Time Spectral FFT & Lissajous Interference Scope -->
+            <div class="glass-panel rounded-2xl p-3">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-[11px] font-semibold uppercase tracking-wider text-sky-400">FFT Spectrum & Phase Interference</span>
+                    <div class="flex gap-1">
+                        <button id="scope-mode-fft" class="text-[10px] px-2 py-0.5 rounded bg-sky-500/30 text-sky-200 border border-sky-400/40">FFT + Wave</button>
+                        <button id="scope-mode-lissajous" class="text-[10px] px-2 py-0.5 rounded bg-slate-800 text-slate-400 hover:text-white">Lissajous</button>
+                    </div>
+                </div>
+                <div class="relative w-full h-28 rounded-xl overflow-hidden bg-slate-950/90 border border-slate-800">
+                    <canvas id="spectrum-canvas" class="w-full h-full block"></canvas>
+                </div>
+            </div>
+
+            <!-- Dan Cherry Harmonic Voicings & Preset Progressions -->
+            <div class="glass-panel rounded-2xl p-4 space-y-3">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-slate-300">Dan Cherry Harmonic Structures</span>
+                    <span class="text-[10px] text-sky-400">Click to Voice</span>
+                </div>
+
+                <div class="grid grid-cols-2 gap-1.5" id="chord-presets-grid">
+                    <!-- Populated via JS -->
+                </div>
+
+                <!-- Voice Leading & Inversion Controls -->
+                <div class="pt-2 border-t border-slate-700/50">
+                    <div class="flex items-center justify-between mb-1.5">
+                        <span class="text-[11px] text-slate-400">Voice-Leading & Spectral Spread</span>
+                        <span id="voicing-mode-label" class="text-[11px] mono text-emerald-300">Smooth Parsimony</span>
+                    </div>
+                    <div class="grid grid-cols-3 gap-1.5">
+                        <button id="inv-down-btn" class="glass-btn py-1.5 px-2 rounded-lg text-[11px]">Invert Down ↓</button>
+                        <button id="voice-lead-toggle" class="glass-btn active py-1.5 px-2 rounded-lg text-[11px]">Auto-Lead: ON</button>
+                        <button id="inv-up-btn" class="glass-btn py-1.5 px-2 rounded-lg text-[11px]">Invert Up ↑</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Interactive Overtone Partial Explorer (1st to 12th Harmonic) -->
+            <div class="glass-panel rounded-2xl p-4">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-slate-300">Natural Overtone Series (1f – 12f)</span>
+                    <button id="clear-overtones-btn" class="text-[10px] text-slate-400 hover:text-sky-300">Reset</button>
+                </div>
+                <p class="text-[11px] text-slate-400 mb-2.5">Toggle individual integer partials to hear & view pure harmonic ratios against f₀.</p>
+                <div class="grid grid-cols-6 gap-1.5" id="overtone-buttons-grid">
+                    <!-- 12 Overtone buttons injected via JS -->
+                </div>
+            </div>
+
+        </aside>
+    </main>
+
+    <!-- Bottom Harmonic Progression Sequencer & Interactive Tactile Ribbon -->
+    <footer class="relative z-10 glass-panel border-t border-sky-500/20 px-4 py-3 pointer-events-auto">
+        <div class="max-w-7xl mx-auto flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
+            
+            <!-- 4-Step / 8-Step Harmonic Progression Sequencer -->
+            <div class="flex-1">
+                <div class="flex items-center justify-between mb-1.5">
+                    <div class="flex items-center gap-2">
+                        <span class="text-[11px] font-semibold uppercase tracking-wider text-sky-400">Harmonic Progression Sequencer</span>
+                        <span class="text-[10px] text-slate-400 hidden sm:inline">(Click step to trigger • Double-click or "Store Current" to capture voicing)</span>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <button id="preset-prog-1" class="text-[10px] px-2 py-0.5 rounded bg-slate-800 hover:bg-sky-500/20 text-sky-300 border border-slate-700">Cherry Axis I</button>
+                        <button id="preset-prog-2" class="text-[10px] px-2 py-0.5 rounded bg-slate-800 hover:bg-purple-500/20 text-purple-300 border border-slate-700">Overtone Drift</button>
+                        <button id="preset-prog-3" class="text-[10px] px-2 py-0.5 rounded bg-slate-800 hover:bg-emerald-500/20 text-emerald-300 border border-slate-700">Neo-Riemannian</button>
+                    </div>
+                </div>
+                <div class="grid grid-cols-4 sm:grid-cols-8 gap-1.5" id="sequencer-steps">
+                    <!-- 8 Sequencer step slots injected via JS -->
+                </div>
+            </div>
+
+            <!-- Interactive 13-Note Chromatic / JI Interval Keyboard -->
+            <div class="w-full md:w-auto flex flex-col">
+                <div class="flex items-center justify-between mb-1.5">
+                    <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-300">Interval Builder</span>
+                    <button id="latch-mode-btn" class="text-[10px] px-2 py-0.5 rounded bg-sky-500/25 text-sky-300 border border-sky-400/40">Latch Chord: ON</button>
+                </div>
+                <div class="flex gap-1 h-11" id="interval-keyboard">
+                    <!-- 13 interval keys injected via JS -->
+                </div>
+            </div>
+
+        </div>
+    </footer>
+
+    <!-- Toast Notification Container (Replaces alert) -->
+    <div id="toast-container" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 pointer-events-none flex flex-col items-center gap-2"></div>
+
+    <script>
+        /**
+         * HarmoniX 3D - Dan Cherry Harmonic Concepts & WebGL Resonance Composer
+         * Comprehensive standalone application combining Web Audio API polyphonic synthesis,
+         * Just Intonation vs Equal Temperament physics, parsimonious voice leading,
+         * and Three.js 3D harmonic geometry (Tonnetz, Overtone Spiral, Resonant Torus).
+         */
+
+        // ==========================================
+        // 1. HARMONIC THEORY & TUNING DATA STRUCTURES
+        // ==========================================
+
+        const NOTE_NAMES = ['C', 'C♯/D♭', 'D', 'D♯/E♭', 'E', 'F', 'F♯/G♭', 'G', 'G♯/A♭', 'A', 'A♯/B♭', 'B'];
+
+        // 5-Limit & 7-Limit Just Intonation ratios relative to fundamental (semitone offset 0..12)
+        const JI_RATIOS = [
+            { num: 1, den: 1, label: '1:1', name: 'Unison', cents: 0 },
+            { num: 16, den: 15, label: '16:15', name: 'Minor 2nd', cents: 111.73 },
+            { num: 9, den: 8, label: '9:8', name: 'Major 2nd', cents: 203.91 },
+            { num: 6, den: 5, label: '6:5', name: 'Minor 3rd', cents: 315.64 },
+            { num: 5, den: 4, label: '5:4', name: 'Major 3rd', cents: 386.31 },
+            { num: 4, den: 3, label: '4:3', name: 'Perfect 4th', cents: 498.04 },
+            { num: 45, den: 32, label: '45:32', name: 'Tritone', cents: 590.22 },
+            { num: 3, den: 2, label: '3:2', name: 'Perfect 5th', cents: 701.96 },
+            { num: 8, den: 5, label: '8:5', name: 'Minor 6th', cents: 813.69 },
+            { num: 5, den: 3, label: '5:3', name: 'Major 6th', cents: 884.36 },
+            { num: 7, den: 4, label: '7:4', name: 'Harmonic 7th', cents: 968.83 },
+            { num: 15, den: 8, label: '15:8', name: 'Major 7th', cents: 1088.27 },
+            { num: 2, den: 1, label: '2:1', name: 'Octave', cents: 1200.00 }
+        ];
+
+        // Dan Cherry Harmonic Structures & Voicings
+        const CHERRY_STRUCTURES = [
+            {
+                id: 'overtone-9',
+                name: 'Overtone 4:5:6:7:9',
+                shortName: 'Overtone 9th',
+                intervals: [0, 4, 7, 10, 14], // Root, M3 (5:4), P5 (3:2), H7 (7:4), M9 (9:4)
+                desc: "Dan Cherry's foundational acoustic chord: locks directly onto partials 4, 5, 6, 7, and 9 of the natural harmonic series for zero-beat phase coherence."
+            },
+            {
+                id: 'cherry-axis',
+                name: 'Symmetric Axis Triad+9',
+                shortName: 'Cherry Axis',
+                intervals: [0, 7, 14, 16, 21], // Open fifth + stacked 9th + 10th + 13th
+                desc: "Open quintal foundation (1:3:9) supporting upper-structure major thirds, creating wide spatial resonance and unambiguous harmonic gravity."
+            },
+            {
+                id: 'lydian-overtone',
+                name: 'Acoustic Lydian ♯11',
+                shortName: 'Acoustic ♯11',
+                intervals: [0, 4, 7, 11, 14, 18], // Partials 8:10:12:15:18:22
+                desc: "Approximates partials 8 through 22 of a single fundamental, producing a luminous, floating harmonic field."
+            },
+            {
+                id: 'subharmonic-minor',
+                name: 'Utonal Subharmonic 6:5:4',
+                shortName: 'Utonal Minor',
+                intervals: [0, 3, 7, 10, 14], // Inverted overtone ratio (1/4 : 1/5 : 1/6)
+                desc: "The dual reflection of the overtone series in Dan Cherry's Tonnetz symmetry—inverting major ratios across the tonic axis."
+            },
+            {
+                id: 'quartal-matrix',
+                name: 'Quartal Resonance Stack',
+                shortName: 'Quartal Matrix',
+                intervals: [0, 5, 10, 15, 19], // Stacked 4:3 ratios
+                desc: "Successive 4:3 fourths generate an equidistant lattice path on the Tonnetz, suspending traditional triadic tension."
+            },
+            {
+                id: 'hexatonic-pole',
+                name: 'Neo-Riemannian Hex Pole',
+                shortName: 'Hexatonic Pole',
+                intervals: [0, 4, 8, 11, 15], // Augmented + Major 7th symmetry
+                desc: "Maximally smooth parsimonious voice-leading bridge connecting distant tonal centers via half-step displacements."
+            }
+        ];
+
+        // Curated 8-step Harmonic Progressions
+        const PROGRESSION_PRESETS = {
+            axis1: [
+                { rootOffset: 0, intervals: [0, 4, 7, 10, 14], label: 'I (4:5:6:7:9)' },
+                { rootOffset: 5, intervals: [0, 4, 7, 11, 14], label: 'IV Maj9' },
+                { rootOffset: 2, intervals: [0, 3, 7, 10, 14], label: 'ii min9' },
+                { rootOffset: 7, intervals: [0, 4, 7, 10, 14], label: 'V Overtone' },
+                { rootOffset: 8, intervals: [0, 4, 7, 11, 16], label: '♭VI Lydian' },
+                { rootOffset: 3, intervals: [0, 4, 7, 10, 14], label: '♭III 7:9' },
+                { rootOffset: 7, intervals: [0, 5, 10, 14, 17], label: 'V7sus4(9)' },
+                { rootOffset: 0, intervals: [0, 7, 14, 16, 19], label: 'I Axis Open' }
+            ],
+            drift: [
+                { rootOffset: 0, intervals: [0, 4, 7, 14], label: 'C Add9' },
+                { rootOffset: 4, intervals: [0, 3, 7, 14], label: 'E min9' },
+                { rootOffset: 8, intervals: [0, 4, 7, 11], label: 'A♭ Maj7' },
+                { rootOffset: 0, intervals: [0, 3, 7, 10], label: 'C min7' },
+                { rootOffset: 5, intervals: [0, 4, 7, 10], label: 'F Dom7' },
+                { rootOffset: 9, intervals: [0, 3, 7, 14], label: 'A min9' },
+                { rootOffset: 2, intervals: [0, 4, 7, 18], label: 'D Lyd♯11' },
+                { rootOffset: 7, intervals: [0, 5, 10, 15], label: 'G Quartal' }
+            ],
+            riemann: [
+                { rootOffset: 0, intervals: [0, 4, 7, 12], label: 'C Maj (P)' },
+                { rootOffset: 0, intervals: [0, 3, 7, 12], label: 'C min (L)' },
+                { rootOffset: 8, intervals: [0, 4, 7, 12], label: 'A♭ Maj (R)' },
+                { rootOffset: 5, intervals: [0, 3, 7, 12], label: 'F min (P)' },
+                { rootOffset: 5, intervals: [0, 4, 7, 12], label: 'F Maj (L)' },
+                { rootOffset: 1, intervals: [0, 4, 7, 12], label: 'D♭ Maj (R)' },
+                { rootOffset: 10, intervals: [0, 3, 7, 12], label: 'B♭ min (H)' },
+                { rootOffset: 0, intervals: [0, 4, 7, 14], label: 'C Axis 9' }
+            ]
+        };
+
+        // ==========================================
+        // 2. APPLICATION STATE
+        // ==========================================
+
+        const state = {
+            audioStarted: false,
+            tuningMode: 'ji', // 'ji' (Just Intonation) | 'et' (12-TET)
+            vizMode: 'tonnetz', // 'tonnetz' | 'spiral' | 'torus'
+            waveform: 'harmonic', // 'harmonic' | 'sine' | 'triangle' | 'sawtooth'
+            rootMidi: 48, // C3 = 48 (130.81 Hz)
+            activeIntervals: [0, 4, 7, 10, 14], // Semitone offsets from rootMidi
+            activeOvertones: new Set([1, 2, 3, 4, 5]), // Partials 1..12
+            overtoneShimmer: 0.45,
+            filterCutoff: 2400,
+            reverbMix: 0.38,
+            latchMode: true,
+            autoVoiceLead: true,
+            isPlayingSeq: false,
+            bpm: 76,
+            currentStep: -1,
+            sequence: JSON.parse(JSON.stringify(PROGRESSION_PRESETS.axis1)),
+            scopeMode: 'fft', // 'fft' | 'lissajous'
+            activeChordTitle: 'Overtone 4:5:6:7:9',
+            activeChordDesc: CHERRY_STRUCTURES[0].desc
+        };
+
+        // ==========================================
+        // 3. WEB AUDIO API POLYPHONIC SYNTH ENGINE
+        // ==========================================
+
+        class HarmonicSynthEngine {
+            constructor() {
+                this.ctx = null;
+                this.masterGain = null;
+                this.filter = null;
+                this.analyser = null;
+                this.analyserR = null;
+                this.convolver = null;
+                this.dryGain = null;
+                this.wetGain = null;
+                this.activeVoices = new Map(); // key -> { oscs, gainNode, freq }
+                this.periodicWave = null;
+            }
+
+            init() {
+                if (this.ctx) {
+                    if (this.ctx.state === 'suspended') this.ctx.resume();
+                    return;
+                }
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                this.ctx = new AudioCtx();
+
+                // Master Filter
+                this.filter = this.ctx.createBiquadFilter();
+                this.filter.type = 'lowpass';
+                this.filter.frequency.value = state.filterCutoff;
+                this.filter.Q.value = 1.6;
+
+                // Master Gain with gentle limiter compressor
+                this.compressor = this.ctx.createDynamicsCompressor();
+                this.compressor.threshold.value = -16;
+                this.compressor.knee.value = 18;
+                this.compressor.ratio.value = 6;
+                this.compressor.attack.value = 0.01;
+                this.compressor.release.value = 0.25;
+
+                this.masterGain = this.ctx.createGain();
+                this.masterGain.gain.value = 0.55;
+
+                // Algorithmic Impulse Response Reverb
+                this.convolver = this.ctx.createConvolver();
+                this.convolver.buffer = this.createImpulseResponse(2.6, 2.2);
+
+                this.dryGain = this.ctx.createGain();
+                this.wetGain = this.ctx.createGain();
+                this.updateReverbMix(state.reverbMix);
+
+                // Analysers for FFT & Lissajous phase inspection
+                this.analyser = this.ctx.createAnalyser();
+                this.analyser.fftSize = 2048;
+                this.analyser.smoothingTimeConstant = 0.84;
+
+                // Routing: Voices -> Filter -> Dry/Wet -> Compressor -> Master -> Analyser -> Destination
+                this.filter.connect(this.dryGain);
+                this.filter.connect(this.convolver);
+                this.convolver.connect(this.wetGain);
+
+                this.dryGain.connect(this.compressor);
+                this.wetGain.connect(this.compressor);
+
+                this.compressor.connect(this.masterGain);
+                this.masterGain.connect(this.analyser);
+                this.analyser.connect(this.ctx.destination);
+
+                this.buildHarmonicPeriodicWave();
+                state.audioStarted = true;
+            }
+
+            createImpulseResponse(duration, decay) {
+                const sampleRate = this.ctx.sampleRate;
+                const length = sampleRate * duration;
+                const impulse = this.ctx.createBuffer(2, length, sampleRate);
+                for (let ch = 0; ch < 2; ch++) {
+                    const data = impulse.getChannelData(ch);
+                    for (let i = 0; i < length; i++) {
+                        data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / length, decay);
+                    }
+                }
+                return impulse;
+            }
+
+            buildHarmonicPeriodicWave() {
+                if (!this.ctx) return;
+                const numPartials = 13;
+                const real = new Float32Array(numPartials);
+                const imag = new Float32Array(numPartials);
+                const shimmer = state.overtoneShimmer;
+
+                // Fundamental always strong
+                imag[1] = 1.0;
+                for (let n = 2; n < numPartials; n++) {
+                    const isSelected = state.activeOvertones.has(n) ? 1.0 : 0.15;
+                    imag[n] = (1 / Math.pow(n, 1.15)) * shimmer * 1.8 * isSelected;
+                }
+                this.periodicWave = this.ctx.createPeriodicWave(real, imag, { disableNormalization: false });
+            }
+
+            updateReverbMix(mix) {
+                if (!this.dryGain || !this.wetGain) return;
+                this.dryGain.gain.setTargetAtTime(1 - mix * 0.45, this.ctx.currentTime, 0.05);
+                this.wetGain.gain.setTargetAtTime(mix * 0.85, this.ctx.currentTime, 0.05);
+            }
+
+            updateFilter(freq) {
+                if (!this.filter) return;
+                this.filter.frequency.setTargetAtTime(freq, this.ctx.currentTime, 0.05);
+            }
+
+            // Compute frequency in Hz for a root MIDI note + semitone interval under JI or 12-TET
+            computeFrequency(rootMidi, semitoneOffset) {
+                const rootFreq = 440 * Math.pow(2, (rootMidi - 69) / 12);
+                if (state.tuningMode === 'et') {
+                    return rootFreq * Math.pow(2, semitoneOffset / 12);
+                } else {
+                    // Pure Just Intonation ratio calculation across octaves
+                    const octaves = Math.floor(semitoneOffset / 12);
+                    const degree = ((semitoneOffset % 12) + 12) % 12;
+                    const ratioObj = JI_RATIOS[degree];
+                    return rootFreq * (ratioObj.num / ratioObj.den) * Math.pow(2, octaves);
+                }
+            }
+
+            setChordVoices(rootMidi, intervals) {
+                if (!state.audioStarted) return;
+                const now = this.ctx.currentTime;
+                const targetKeys = new Set();
+
+                intervals.forEach((interval, idx) => {
+                    const key = `voice_${idx}`;
+                    targetKeys.add(key);
+                    const freq = this.computeFrequency(rootMidi, interval);
+
+                    if (this.activeVoices.has(key)) {
+                        // Smooth portamento voice-leading glide
+                        const voice = this.activeVoices.get(key);
+                        voice.osc.frequency.setTargetAtTime(freq, now, 0.045);
+                        voice.subOsc.frequency.setTargetAtTime(freq * 2, now, 0.045);
+                        voice.freq = freq;
+                    } else {
+                        // Spawn new polyphonic voice
+                        const osc = this.ctx.createOscillator();
+                        const subOsc = this.ctx.createOscillator();
+                        const voiceGain = this.ctx.createGain();
+                        const subGain = this.ctx.createGain();
+
+                        if (state.waveform === 'harmonic' && this.periodicWave) {
+                            osc.setPeriodicWave(this.periodicWave);
+                        } else {
+                            osc.type = state.waveform === 'harmonic' ? 'triangle' : state.waveform;
+                        }
+                        subOsc.type = 'sine';
+
+                        osc.frequency.setValueAtTime(freq, now);
+                        subOsc.frequency.setValueAtTime(freq * 2, now);
+
+                        subGain.gain.setValueAtTime(state.overtoneShimmer * 0.22, now);
+
+                        // Warm velvet envelope attack
+                        voiceGain.gain.setValueAtTime(0.0001, now);
+                        voiceGain.gain.exponentialRampToValueAtTime(0.18, now + 0.08);
+
+                        osc.connect(voiceGain);
+                        subOsc.connect(subGain);
+                        subGain.connect(voiceGain);
+                        voiceGain.connect(this.filter);
+
+                        osc.start(now);
+                        subOsc.start(now);
+
+                        this.activeVoices.set(key, { osc, subOsc, voiceGain, subGain, freq });
+                    }
+                });
+
+                // Release excess voices
+                for (const [key, voice] of this.activeVoices.entries()) {
+                    if (!targetKeys.has(key)) {
+                        voice.voiceGain.gain.setTargetAtTime(0.0001, now, 0.08);
+                        setTimeout(() => {
+                            try {
+                                voice.osc.stop();
+                                voice.subOsc.stop();
+                                voice.osc.disconnect();
+                                voice.subOsc.disconnect();
+                            } catch (e) {}
+                        }, 350);
+                        this.activeVoices.delete(key);
+                    }
+                }
+            }
+
+            refreshWaveforms() {
+                if (!this.ctx) return;
+                this.buildHarmonicPeriodicWave();
+                const now = this.ctx.currentTime;
+                for (const voice of this.activeVoices.values()) {
+                    if (state.waveform === 'harmonic' && this.periodicWave) {
+                        voice.osc.setPeriodicWave(this.periodicWave);
+                    } else {
+                        voice.osc.type = state.waveform === 'harmonic' ? 'triangle' : state.waveform;
+                    }
+                    voice.subGain.gain.setTargetAtTime(state.overtoneShimmer * 0.22, now, 0.05);
+                }
+            }
+
+            silenceAll() {
+                if (!this.ctx) return;
+                const now = this.ctx.currentTime;
+                for (const [key, voice] of this.activeVoices.entries()) {
+                    voice.voiceGain.gain.setTargetAtTime(0.0001, now, 0.04);
+                    setTimeout(() => {
+                        try {
+                            voice.osc.stop();
+                            voice.subOsc.stop();
+                        } catch (e) {}
+                    }, 200);
+                }
+                this.activeVoices.clear();
+            }
+        }
+
+        const synth = new HarmonicSynthEngine();
+
+        // ==========================================
+        // 4. HARMONIC MATHEMATICS & VOICE LEADING
+        // ==========================================
+
+        // Parsimonious voice leading: shift octaves of new chord tones to minimize total semitone movement
+        function applyParsimoniousVoiceLeading(prevIntervals, nextIntervals) {
+            if (!state.autoVoiceLead || prevIntervals.length === 0) return [...nextIntervals];
+            const result = nextIntervals.map(target => {
+                const pitchClass = ((target % 12) + 12) % 12;
+                let bestCandidate = target;
+                let minDistance = Infinity;
+
+                // Test octave placements around the previous voicing
+                for (let oct = -1; oct <= 2; oct++) {
+                    const candidate = pitchClass + oct * 12;
+                    if (candidate < 0 || candidate > 28) continue;
+                    // Find distance to closest voice in previous chord
+                    let dist = Infinity;
+                    for (const prev of prevIntervals) {
+                        dist = Math.min(dist, Math.abs(candidate - prev));
+                    }
+                    if (dist < minDistance) {
+                        minDistance = dist;
+                        bestCandidate = candidate;
+                    }
+                }
+                return bestCandidate;
+            });
+            return [...new Set(result)].sort((a, b) => a - b);
+        }
+
+        // Calculate acoustic consonance score (0 - 100%) based on ratio complexity and tuning mode
+        function calculateHarmonicMetrics(intervals) {
+            if (intervals.length <= 1) return { consonance: 100, driftCents: 0 };
+            let totalComplexity = 0;
+            let totalDrift = 0;
+            let pairs = 0;
+
+            for (let i = 0; i < intervals.length; i++) {
+                for (let j = i + 1; j < intervals.length; j++) {
+                    const diff = Math.abs(intervals[j] - intervals[i]) % 12;
+                    const ratio = JI_RATIOS[diff];
+                    // Euler gradus suavitatis approximation: simpler ratios = higher consonance
+                    const complexity = Math.log2(ratio.num * ratio.den);
+                    totalComplexity += complexity;
+
+                    const etCents = diff * 100;
+                    const drift = Math.abs(etCents - ratio.cents);
+                    totalDrift += state.tuningMode === 'ji' ? 0 : drift;
+                    pairs++;
+                }
+            }
+
+            const avgComplexity = totalComplexity / pairs;
+            const tuningPenalty = state.tuningMode === 'ji' ? 0 : 7;
+            const consonance = Math.max(42, Math.min(99, Math.round(108 - avgComplexity * 6.5 - tuningPenalty)));
+            const avgDrift = (totalDrift / pairs).toFixed(1);
+            return { consonance, driftCents: avgDrift };
+        }
+
+        // ==========================================
+        // 5. THREE.JS 3D WEBGL HARMONIC VISUALIZER
+        // ==========================================
+
+        class HarmonicWebGLVisualizer {
+            constructor(container) {
+                this.container = container;
+                this.scene = new THREE.Scene();
+                this.scene.fog = new THREE.FogExp2(0x07090e, 0.022);
+
+                this.camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 200);
+                this.camera.position.set(0, 11, 18);
+                this.camera.lookAt(0, 0, 0);
+
+                this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+                this.renderer.setSize(window.innerWidth, window.innerHeight);
+                this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+                container.appendChild(this.renderer.domElement);
+
+                // Lighting
+                const ambient = new THREE.AmbientLight(0x38bdf8, 0.55);
+                this.scene.add(ambient);
+
+                const pointLight1 = new THREE.PointLight(0x38bdf8, 2.2, 60);
+                pointLight1.position.set(10, 15, 10);
+                this.scene.add(pointLight1);
+
+                const pointLight2 = new THREE.PointLight(0xa855f7, 1.8, 60);
+                pointLight2.position.set(-12, -10, -8);
+                this.scene.add(pointLight2);
+
+                // Groups for the 3 Harmonic Topologies
+                this.rootGroup = new THREE.Group();
+                this.scene.add(this.rootGroup);
+
+                this.tonnetzGroup = new THREE.Group();
+                this.spiralGroup = new THREE.Group();
+                this.torusGroup = new THREE.Group();
+
+                this.rootGroup.add(this.tonnetzGroup);
+                this.rootGroup.add(this.spiralGroup);
+                this.rootGroup.add(this.torusGroup);
+
+                this.tonnetzNodes = [];
+                this.tonnetzLines = [];
+                this.spiralNodes = [];
+                this.torusMesh = null;
+                this.torusBasePositions = null;
+
+                // Camera orbit interaction state
+                this.isDragging = false;
+                this.prevMouse = { x: 0, y: 0 };
+                this.spherical = { radius: 21, theta: 0.25, phi: 1.02 };
+
+                // Raycaster for clicking 3D harmonic nodes
+                this.raycaster = new THREE.Raycaster();
+                this.mouse = new THREE.Vector2();
+
+                this.buildTonnetzLattice();
+                this.buildOvertoneSpiral();
+                this.buildResonantTorus();
+                this.buildStarfield();
+                this.setTopologyMode(state.vizMode);
+                this.bindEvents();
+            }
+
+            // 1. Dan Cherry Neo-Riemannian / Overtone Tonnetz Lattice
+            buildTonnetzLattice() {
+                const cols = 7;
+                const rows = 5;
+                const spacingX = 2.6;
+                const spacingZ = 2.25;
+
+                const sphereGeo = new THREE.SphereGeometry(0.42, 24, 24);
+
+                for (let r = -2; r <= 2; r++) {
+                    for (let c = -3; c <= 3; c++) {
+                        // Tonnetz axes: horizontal = Perfect 5ths (+7), diagonal = Major 3rds (+4)
+                        const semitone = (((c * 7) + (r * 4)) % 12 + 12) % 12;
+                        const x = (c + r * 0.5) * spacingX;
+                        const z = r * spacingZ;
+
+                        const mat = new THREE.MeshStandardMaterial({
+                            color: 0x1e293b,
+                            emissive: 0x0ea5e9,
+                            emissiveIntensity: 0.15,
+                            roughness: 0.25,
+                            metalness: 0.7
+                        });
+
+                        const mesh = new THREE.Mesh(sphereGeo, mat);
+                        mesh.position.set(x, 0, z);
+                        mesh.userData = { semitone, basePos: new THREE.Vector3(x, 0, z) };
+
+                        // Ring halo for active resonance
+                        const ringGeo = new THREE.RingGeometry(0.55, 0.72, 32);
+                        const ringMat = new THREE.MeshBasicMaterial({
+                            color: 0x38bdf8,
+                            side: THREE.DoubleSide,
+                            transparent: true,
+                            opacity: 0.0
+                        });
+                        const ring = new THREE.Mesh(ringGeo, ringMat);
+                        ring.rotation.x = -Math.PI / 2;
+                        mesh.add(ring);
+
+                        this.tonnetzGroup.add(mesh);
+                        this.tonnetzNodes.push({ mesh, ring, semitone, x, z });
+                    }
+                }
+
+                // Connect harmonic triangles (Fifths, Major 3rds, Minor 3rds)
+                const lineMat = new THREE.LineBasicMaterial({
+                    color: 0x38bdf8,
+                    transparent: true,
+                    opacity: 0.22
+                });
+
+                for (let i = 0; i < this.tonnetzNodes.length; i++) {
+                    for (let j = i + 1; j < this.tonnetzNodes.length; j++) {
+                        const a = this.tonnetzNodes[i];
+                        const b = this.tonnetzNodes[j];
+                        const dist = Math.hypot(a.x - b.x, a.z - b.z);
+                        if (dist < 2.8) {
+                            const geo = new THREE.BufferGeometry().setFromPoints([
+                                new THREE.Vector3(a.x, 0, a.z),
+                                new THREE.Vector3(b.x, 0, b.z)
+                            ]);
+                            const line = new THREE.Line(geo, lineMat.clone());
+                            this.tonnetzGroup.add(line);
+                            this.tonnetzLines.push({ line, nodeA: a, nodeB: b });
+                        }
+                    }
+                }
+            }
+
+            // 2. 3D Logarithmic Overtone & Pitch-Class Helix Spiral
+            buildOvertoneSpiral() {
+                const totalNodes = 36; // 3 octaves of pitch classes
+                const sphereGeo = new THREE.SphereGeometry(0.38, 24, 24);
+                const spiralPoints = [];
+
+                for (let i = 0; i < totalNodes; i++) {
+                    const semitone = i % 12;
+                    const angle = (i / 12) * Math.PI * 2;
+                    const radius = 5.2 - (i * 0.04);
+                    const y = (i - 18) * 0.36;
+
+                    const x = Math.cos(angle) * radius;
+                    const z = Math.sin(angle) * radius;
+                    spiralPoints.push(new THREE.Vector3(x, y, z));
+
+                    const mat = new THREE.MeshStandardMaterial({
+                        color: 0x1e1b4b,
+                        emissive: 0x8b5cf6,
+                        emissiveIntensity: 0.2,
+                        roughness: 0.2,
+                        metalness: 0.8
+                    });
+
+                    const mesh = new THREE.Mesh(sphereGeo, mat);
+                    mesh.position.set(x, y, z);
+                    mesh.userData = { semitone, interval: i };
+                    this.spiralGroup.add(mesh);
+                    this.spiralNodes.push({ mesh, semitone, interval: i, basePos: new THREE.Vector3(x, y, z) });
+                }
+
+                // Continuous spiral tube backbone
+                const curve = new THREE.CatmullRomCurve3(spiralPoints);
+                const tubeGeo = new THREE.TubeGeometry(curve, 160, 0.06, 8, false);
+                const tubeMat = new THREE.MeshBasicMaterial({
+                    color: 0x38bdf8,
+                    transparent: true,
+                    opacity: 0.35
+                });
+                this.spiralGroup.add(new THREE.Mesh(tubeGeo, tubeMat));
+            }
+
+            // 3. Cymatic Standing-Wave Resonant Torus
+            buildResonantTorus() {
+                const geo = new THREE.TorusGeometry(5.5, 1.85, 64, 128);
+                this.torusBasePositions = Float32Array.from(geo.attributes.position.array);
+
+                const mat = new THREE.MeshStandardMaterial({
+                    color: 0x0f172a,
+                    emissive: 0x0284c7,
+                    emissiveIntensity: 0.35,
+                    wireframe: true,
+                    transparent: true,
+                    opacity: 0.78
+                });
+
+                this.torusMesh = new THREE.Mesh(geo, mat);
+                this.torusMesh.rotation.x = Math.PI / 3;
+                this.torusGroup.add(this.torusMesh);
+
+                // Inner glowing harmonic core
+                const coreGeo = new THREE.IcosahedronGeometry(2.1, 2);
+                const coreMat = new THREE.MeshBasicMaterial({
+                    color: 0xa855f7,
+                    wireframe: true,
+                    transparent: true,
+                    opacity: 0.35
+                });
+                this.torusCore = new THREE.Mesh(coreGeo, coreMat);
+                this.torusGroup.add(this.torusCore);
+            }
+
+            buildStarfield() {
+                const count = 650;
+                const positions = new Float32Array(count * 3);
+                for (let i = 0; i < count * 3; i++) {
+                    positions[i] = (Math.random() - 0.5) * 90;
+                }
+                const geo = new THREE.BufferGeometry();
+                geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+                const mat = new THREE.PointsMaterial({
+                    color: 0x7dd3fc,
+                    size: 0.14,
+                    transparent: true,
+                    opacity: 0.45
+                });
+                this.scene.add(new THREE.Points(geo, mat));
+            }
+
+            setTopologyMode(mode) {
+                this.tonnetzGroup.visible = mode === 'tonnetz';
+                this.spiralGroup.visible = mode === 'spiral';
+                this.torusGroup.visible = mode === 'torus';
+            }
+
+            bindEvents() {
+                const dom = this.renderer.domElement;
+
+                const onPointerDown = (clientX, clientY) => {
+                    this.isDragging = true;
+                    this.dragMoved = false;
+                    this.prevMouse = { x: clientX, y: clientY };
+                };
+
+                const onPointerMove = (clientX, clientY) => {
+                    if (!this.isDragging) return;
+                    const dx = clientX - this.prevMouse.x;
+                    const dy = clientY - this.prevMouse.y;
+                    if (Math.hypot(dx, dy) > 4) this.dragMoved = true;
+
+                    this.spherical.theta -= dx * 0.006;
+                    this.spherical.phi = Math.max(0.25, Math.min(Math.PI - 0.25, this.spherical.phi - dy * 0.006));
+                    this.prevMouse = { x: clientX, y: clientY };
+                };
+
+                const onPointerUp = (clientX, clientY) => {
+                    if (this.isDragging && !this.dragMoved) {
+                        this.handleNodeClick(clientX, clientY);
+                    }
+                    this.isDragging = false;
+                };
+
+                dom.addEventListener('mousedown', e => onPointerDown(e.clientX, e.clientY));
+                window.addEventListener('mousemove', e => onPointerMove(e.clientX, e.clientY));
+                window.addEventListener('mouseup', e => onPointerUp(e.clientX, e.clientY));
+
+                dom.addEventListener('touchstart', e => {
+                    if (e.touches.length === 1) onPointerDown(e.touches[0].clientX, e.touches[0].clientY);
+                }, { passive: true });
+                dom.addEventListener('touchmove', e => {
+                    if (e.touches.length === 1) onPointerMove(e.touches[0].clientX, e.touches[0].clientY);
+                }, { passive: true });
+                dom.addEventListener('touchend', e => {
+                    if (e.changedTouches.length === 1) onPointerUp(e.changedTouches[0].clientX, e.changedTouches[0].clientY);
+                });
+
+                dom.addEventListener('wheel', e => {
+                    this.spherical.radius = Math.max(9, Math.min(36, this.spherical.radius + e.deltaY * 0.012));
+                }, { passive: true });
+
+                window.addEventListener('resize', () => {
+                    this.camera.aspect = window.innerWidth / window.innerHeight;
+                    this.camera.updateProjectionMatrix();
+                    this.renderer.setSize(window.innerWidth, window.innerHeight);
+                });
+            }
+
+            handleNodeClick(clientX, clientY) {
+                this.mouse.x = (clientX / window.innerWidth) * 2 - 1;
+                this.mouse.y = -(clientY / window.innerHeight) * 2 + 1;
+                this.raycaster.setFromCamera(this.mouse, this.camera);
+
+                const targets = state.vizMode === 'tonnetz'
+                    ? this.tonnetzNodes.map(n => n.mesh)
+                    : state.vizMode === 'spiral'
+                        ? this.spiralNodes.map(n => n.mesh)
+                        : [];
+
+                const hits = this.raycaster.intersectObjects(targets);
+                if (hits.length > 0) {
+                    const hitObj = hits[0].object;
+                    const semitone = hitObj.userData.semitone;
+                    ensureAudioAndToggleInterval(semitone);
+                }
+            }
+
+            update(time, audioEnergy) {
+                // Smooth camera spherical orbit
+                if (!this.isDragging) {
+                    this.spherical.theta += 0.0014;
+                }
+                const { radius, theta, phi } = this.spherical;
+                this.camera.position.x = radius * Math.sin(phi) * Math.cos(theta);
+                this.camera.position.y = radius * Math.cos(phi);
+                this.camera.position.z = radius * Math.sin(phi) * Math.sin(theta);
+                this.camera.lookAt(0, 0, 0);
+
+                // Active pitch classes relative to C (rootMidi % 12 + interval)
+                const activePitchClasses = new Set(
+                    state.activeIntervals.map(iv => ((state.rootMidi + iv) % 12 + 12) % 12)
+                );
+                const rootPitchClass = ((state.rootMidi % 12) + 12) % 12;
+
+                // Update Tonnetz Lattice
+                if (state.vizMode === 'tonnetz') {
+                    this.tonnetzNodes.forEach(node => {
+                        const isActive = activePitchClasses.has(node.semitone);
+                        const isRoot = node.semitone === rootPitchClass;
+
+                        const targetScale = isRoot ? 1.55 : isActive ? 1.32 : 0.88;
+                        node.mesh.scale.lerp(new THREE.Vector3(targetScale, targetScale, targetScale), 0.14);
+
+                        const targetY = isActive ? Math.sin(time * 3 + node.x * 0.5) * (0.45 + audioEnergy * 0.9) + 0.55 : 0;
+                        node.mesh.position.y += (targetY - node.mesh.position.y) * 0.14;
+
+                        if (isRoot) {
+                            node.mesh.material.color.setHex(0xf59e0b);
+                            node.mesh.material.emissive.setHex(0xf59e0b);
+                            node.mesh.material.emissiveIntensity = 0.85 + audioEnergy * 0.6;
+                            node.ring.material.opacity = 0.85;
+                            node.ring.material.color.setHex(0xfbbf24);
+                        } else if (isActive) {
+                            node.mesh.material.color.setHex(0x38bdf8);
+                            node.mesh.material.emissive.setHex(0x38bdf8);
+                            node.mesh.material.emissiveIntensity = 0.75 + audioEnergy * 0.7;
+                            node.ring.material.opacity = 0.65;
+                            node.ring.material.color.setHex(0x38bdf8);
+                        } else {
+                            node.mesh.material.color.setHex(0x1e293b);
+                            node.mesh.material.emissive.setHex(0x0ea5e9);
+                            node.mesh.material.emissiveIntensity = 0.12;
+                            node.ring.material.opacity = 0.0;
+                        }
+                    });
+
+                    // Highlight active harmonic triadic edges
+                    this.tonnetzLines.forEach(edge => {
+                        const aAct = activePitchClasses.has(edge.nodeA.semitone);
+                        const bAct = activePitchClasses.has(edge.nodeB.semitone);
+                        const posAttr = edge.line.geometry.attributes.position;
+                        posAttr.setY(0, edge.nodeA.mesh.position.y);
+                        posAttr.setY(1, edge.nodeB.mesh.position.y);
+                        posAttr.needsUpdate = true;
+
+                        if (aAct && bAct) {
+                            edge.line.material.color.setHex(0x38bdf8);
+                            edge.line.material.opacity = 0.85;
+                        } else {
+                            edge.line.material.color.setHex(0x334155);
+                            edge.line.material.opacity = 0.2;
+                        }
+                    });
+                }
+
+                // Update Overtone Spiral
+                if (state.vizMode === 'spiral') {
+                    this.spiralGroup.rotation.y = time * 0.15;
+                    this.spiralNodes.forEach(node => {
+                        const isActive = state.activeIntervals.includes(node.interval) || activePitchClasses.has(node.semitone);
+                        const targetScale = isActive ? 1.45 + audioEnergy * 0.5 : 0.8;
+                        node.mesh.scale.lerp(new THREE.Vector3(targetScale, targetScale, targetScale), 0.15);
+
+                        if (isActive) {
+                            node.mesh.material.color.setHex(0x38bdf8);
+                            node.mesh.material.emissive.setHex(0xa855f7);
+                            node.mesh.material.emissiveIntensity = 0.9;
+                        } else {
+                            node.mesh.material.color.setHex(0x1e1b4b);
+                            node.mesh.material.emissive.setHex(0x4f46e5);
+                            node.mesh.material.emissiveIntensity = 0.18;
+                        }
+                    });
+                }
+
+                // Update Resonant Standing-Wave Torus
+                if (state.vizMode === 'torus' && this.torusMesh) {
+                    this.torusMesh.rotation.z = time * 0.22;
+                    this.torusCore.rotation.x = -time * 0.35;
+                    this.torusCore.rotation.y = time * 0.4;
+
+                    const pos = this.torusMesh.geometry.attributes.position;
+                    const count = pos.count;
+                    const harmonicCount = Math.max(2, state.activeIntervals.length);
+                    const beatDetune = state.tuningMode === 'ji' ? 0 : Math.sin(time * 14) * 0.16;
+
+                    for (let i = 0; i < count; i++) {
+                        const bx = this.torusBasePositions[i * 3];
+                        const by = this.torusBasePositions[i * 3 + 1];
+                        const bz = this.torusBasePositions[i * 3 + 2];
+
+                        const angle = Math.atan2(by, bx);
+                        const wave = Math.sin(angle * harmonicCount * 2 + time * 3.5) * (0.28 + audioEnergy * 0.85 + beatDetune);
+                        const factor = 1 + wave * 0.14;
+
+                        pos.setXYZ(i, bx * factor, by * factor, bz + wave * 0.45);
+                    }
+                    pos.needsUpdate = true;
+                    this.torusMesh.material.emissive.setHex(state.tuningMode === 'ji' ? 0x0ea5e9 : 0xf59e0b);
+                }
+
+                this.renderer.render(this.scene, this.camera);
+            }
+        }
+
+        // ==========================================
+        // 6. 2D REAL-TIME FFT & LISSAJOUS SCOPE
+        // ==========================================
+
+        const scopeCanvas = document.getElementById('spectrum-canvas');
+        const scopeCtx = scopeCanvas.getContext('2d');
+
+        function resizeScopeCanvas() {
+            const rect = scopeCanvas.parentElement.getBoundingClientRect();
+            scopeCanvas.width = rect.width * window.devicePixelRatio;
+            scopeCanvas.height = rect.height * window.devicePixelRatio;
+        }
+        window.addEventListener('resize', resizeScopeCanvas);
+
+        function renderAudioScope(time) {
+            const w = scopeCanvas.width;
+            const h = scopeCanvas.height;
+            scopeCtx.clearRect(0, 0, w, h);
+
+            // Subtle grid
+            scopeCtx.strokeStyle = 'rgba(56, 189, 248, 0.08)';
+            scopeCtx.lineWidth = 1;
+            scopeCtx.beginPath();
+            scopeCtx.moveTo(0, h / 2);
+            scopeCtx.lineTo(w, h / 2);
+            scopeCtx.stroke();
+
+            if (!synth.analyser || !state.audioStarted) {
+                // Idle harmonic standing wave preview
+                scopeCtx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
+                scopeCtx.lineWidth = 2;
+                scopeCtx.beginPath();
+                for (let x = 0; x < w; x += 3) {
+                    const t = (x / w) * Math.PI * 4;
+                    const y = h / 2 + Math.sin(t + time * 2) * (h * 0.18) * Math.cos(t * 0.5 - time);
+                    if (x === 0) scopeCtx.moveTo(x, y);
+                    else scopeCtx.lineTo(x, y);
+                }
+                scopeCtx.stroke();
+                return 0.05;
+            }
+
+            const bufferLength = synth.analyser.frequencyBinCount;
+            const freqData = new Uint8Array(bufferLength);
+            const timeData = new Uint8Array(bufferLength);
+            synth.analyser.getByteFrequencyData(freqData);
+            synth.analyser.getByteTimeDomainData(timeData);
+
+            // Compute average RMS energy for 3D visual reactivity
+            let sum = 0;
+            for (let i = 0; i < 120; i++) sum += freqData[i];
+            const energy = sum / (120 * 255);
+
+            if (state.scopeMode === 'fft') {
+                // Draw FFT Harmonic Bars
+                const barCount = 64;
+                const barWidth = w / barCount;
+                for (let i = 0; i < barCount; i++) {
+                    const val = freqData[i * 2] / 255;
+                    const barHeight = val * h * 0.85;
+                    const hue = 195 + val * 85;
+                    scopeCtx.fillStyle = `hsla(${hue}, 90%, 60%, 0.65)`;
+                    scopeCtx.fillRect(i * barWidth + 1, h - barHeight, barWidth - 2, barHeight);
+                }
+
+                // Overlay Time-Domain Interference Waveform
+                scopeCtx.strokeStyle = '#e0f2fe';
+                scopeCtx.lineWidth = 1.8;
+                scopeCtx.beginPath();
+                const sliceWidth = w / 256;
+                for (let i = 0; i < 256; i++) {
+                    const v = timeData[i * 4] / 128.0;
+                    const y = (v * h) / 2;
+                    if (i === 0) scopeCtx.moveTo(0, y);
+                    else scopeCtx.lineTo(i * sliceWidth, y);
+                }
+                scopeCtx.stroke();
+            } else {
+                // Lissajous Harmonic Ratio Phase Orbit
+                scopeCtx.strokeStyle = '#38bdf8';
+                scopeCtx.lineWidth = 2;
+                scopeCtx.beginPath();
+                const cx = w / 2;
+                const cy = h / 2;
+                const rx = w * 0.36;
+                const ry = h * 0.38;
+
+                for (let i = 0; i < 512; i++) {
+                    const v1 = (timeData[i] - 128) / 128;
+                    const v2 = (timeData[(i + 64) % bufferLength] - 128) / 128;
+                    const x = cx + v1 * rx * 1.6;
+                    const y = cy + v2 * ry * 1.6;
+                    if (i === 0) scopeCtx.moveTo(x, y);
+                    else scopeCtx.lineTo(x, y);
+                }
+                scopeCtx.stroke();
+            }
+
+            return energy;
+        }
+
+        // ==========================================
+        // 7. UI BUILDERS & INTERACTIVE CONTROLLERS
+        // ==========================================
+
+        function showToast(message) {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = 'glass-panel px-4 py-2 rounded-full text-xs text-sky-200 border border-sky-400/40 shadow-lg transition-opacity duration-300';
+            toast.textContent = message;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                setTimeout(() => toast.remove(), 300);
+            }, 2200);
+        }
+
+        function ensureAudioAndPlay() {
+            if (!state.audioStarted) {
+                synth.init();
+                const btn = document.getElementById('audio-power-btn');
+                btn.classList.remove('from-emerald-500', 'to-teal-600');
+                btn.classList.add('from-sky-500', 'to-indigo-600');
+                document.getElementById('power-label').textContent = 'Audio Engine Active';
+            }
+            synth.setChordVoices(state.rootMidi, state.activeIntervals);
+            updateHarmonicUI();
+        }
+
+        function ensureAudioAndToggleInterval(semitone) {
+            if (!state.latchMode) {
+                state.activeIntervals = [semitone];
+            } else {
+                const idx = state.activeIntervals.indexOf(semitone);
+                if (idx >= 0 && state.activeIntervals.length > 1) {
+                    state.activeIntervals.splice(idx, 1);
+                } else if (idx === -1) {
+                    state.activeIntervals.push(semitone);
+                    state.activeIntervals.sort((a, b) => a - b);
+                }
+            }
+            state.activeChordTitle = 'Custom Harmonic Lattice';
+            ensureAudioAndPlay();
+        }
+
+        function triggerChordStructure(structure) {
+            const ledIntervals = applyParsimoniousVoiceLeading(state.activeIntervals, structure.intervals);
+            state.activeIntervals = ledIntervals;
+            state.activeChordTitle = structure.name;
+            state.activeChordDesc = structure.desc;
+            ensureAudioAndPlay();
+        }
+
+        function updateHarmonicUI() {
+            // Update Telemetry Readouts
+            const rootFreq = 440 * Math.pow(2, (state.rootMidi - 69) / 12);
+            const rootName = NOTE_NAMES[state.rootMidi % 12];
+            const octave = Math.floor(state.rootMidi / 12) - 1;
+
+            document.getElementById('active-chord-name').textContent = `${rootName} ${state.activeChordTitle}`;
+            document.getElementById('fundamental-readout').textContent = `f₀ = ${rootFreq.toFixed(2)} Hz`;
+            document.getElementById('root-note-label').textContent = `${rootName}${octave} (${rootFreq.toFixed(2)} Hz)`;
+            document.getElementById('cherry-concept-desc').textContent = state.activeChordDesc;
+
+            const metrics = calculateHarmonicMetrics(state.activeIntervals);
+            document.getElementById('consonance-badge').textContent = `Consonance: ${metrics.consonance}%`;
+            document.getElementById('tuning-drift-label').textContent = state.tuningMode === 'ji'
+                ? '0.0¢ Pure Phase Lock'
+                : `${metrics.driftCents}¢ 12-TET Beat Drift`;
+
+            // Update Active Ratios Strip
+            const ratioStrip = document.getElementById('active-ratios-strip');
+            ratioStrip.innerHTML = '';
+            state.activeIntervals.forEach(iv => {
+                const degree = ((iv % 12) + 12) % 12;
+                const octMult = Math.pow(2, Math.floor(iv / 12));
+                const r = JI_RATIOS[degree];
+                const noteLabel = NOTE_NAMES[(state.rootMidi + iv) % 12];
+                const ratioStr = state.tuningMode === 'ji'
+                    ? `${r.num * octMult}:${r.den}`
+                    : `+${iv}st`;
+
+                const pill = document.createElement('span');
+                pill.className = 'text-[11px] mono px-2 py-0.5 rounded-md bg-sky-500/15 text-sky-200 border border-sky-400/30';
+                pill.textContent = `${noteLabel} (${ratioStr})`;
+                ratioStrip.appendChild(pill);
+            });
+
+            // Highlight Interval Keyboard keys
+            document.querySelectorAll('.interval-key').forEach(btn => {
+                const iv = parseInt(btn.dataset.interval, 10);
+                const isActive = state.activeIntervals.some(activeIv => ((activeIv % 12) + 12) % 12 === (iv % 12) && (iv < 12 ? activeIv < 12 : activeIv >= 12));
+                if (isActive) {
+                    btn.classList.add('active');
+                } else {
+                    btn.classList.remove('active');
+                }
+            });
+
+            // Highlight Root Selector
+            document.querySelectorAll('.root-btn').forEach(btn => {
+                const midi = parseInt(btn.dataset.midi, 10);
+                btn.classList.toggle('active', midi === state.rootMidi);
+            });
+        }
+
+        function initUIControls() {
+            // 1. Root Note Selector (C3 to B3)
+            const rootGrid = document.getElementById('root-selector');
+            for (let i = 0; i < 12; i++) {
+                const midi = 48 + i;
+                const btn = document.createElement('button');
+                btn.dataset.midi = midi;
+                btn.className = `root-btn glass-btn py-1 rounded text-[11px] font-medium ${midi === state.rootMidi ? 'active' : ''}`;
+                btn.textContent = NOTE_NAMES[i].split('/')[0];
+                btn.addEventListener('click', () => {
+                    state.rootMidi = midi;
+                    ensureAudioAndPlay();
+                });
+                rootGrid.appendChild(btn);
+            }
+
+            // 2. Dan Cherry Chord Structure Buttons
+            const presetsGrid = document.getElementById('chord-presets-grid');
+            CHERRY_STRUCTURES.forEach((struct, index) => {
+                const btn = document.createElement('button');
+                btn.className = `glass-btn p-2 rounded-xl text-left ${index === 0 ? 'active' : ''}`;
+                btn.innerHTML = `
+                    <div class="text-xs font-semibold text-white truncate">${struct.shortName}</div>
+                    <div class="text-[10px] mono text-sky-300/80 truncate">[${struct.intervals.join(', ')}]</div>
+                `;
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('#chord-presets-grid button').forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    triggerChordStructure(struct);
+                });
+                presetsGrid.appendChild(btn);
+            });
+
+            // 3. Natural Overtone Series Explorer (1f - 12f)
+            const overtoneGrid = document.getElementById('overtone-buttons-grid');
+            for (let n = 1; n <= 12; n++) {
+                const btn = document.createElement('button');
+                const isActive = state.activeOvertones.has(n);
+                btn.className = `glass-btn py-1.5 rounded-lg text-[11px] mono ${isActive ? 'active' : ''}`;
+                btn.textContent = `${n}f`;
+                btn.addEventListener('click', () => {
+                    if (state.activeOvertones.has(n)) {
+                        if (state.activeOvertones.size > 1) state.activeOvertones.delete(n);
+                    } else {
+                        state.activeOvertones.add(n);
+                    }
+                    btn.classList.toggle('active', state.activeOvertones.has(n));
+                    synth.refreshWaveforms();
+                    if (!state.audioStarted) ensureAudioAndPlay();
+                });
+                overtoneGrid.appendChild(btn);
+            }
+
+            document.getElementById('clear-overtones-btn').addEventListener('click', () => {
+                state.activeOvertones = new Set([1, 2, 3, 4]);
+                document.querySelectorAll('#overtone-buttons-grid button').forEach((b, idx) => {
+                    b.classList.toggle('active', state.activeOvertones.has(idx + 1));
+                });
+                synth.refreshWaveforms();
+            });
+
+            // 4. Interactive 13-Note Interval Keyboard (0 to 12 semitones)
+            const keyboard = document.getElementById('interval-keyboard');
+            for (let iv = 0; iv <= 12; iv++) {
+                const r = JI_RATIOS[iv];
+                const isSharp = [1, 3, 6, 8, 10].includes(iv);
+                const btn = document.createElement('button');
+                btn.dataset.interval = iv;
+                btn.className = `interval-key glass-btn flex-1 min-w-[26px] sm:min-w-[34px] rounded-lg flex flex-col items-center justify-center px-1 ${isSharp ? 'bg-slate-950/90 border-slate-700' : ''}`;
+                btn.innerHTML = `
+                    <span class="text-[10px] font-bold text-white">${NOTE_NAMES[iv % 12].split('/')[0]}</span>
+                    <span class="text-[9px] mono text-sky-300/80">${r.label}</span>
+                `;
+                btn.addEventListener('click', () => ensureAudioAndToggleInterval(iv));
+                keyboard.appendChild(btn);
+            }
+
+            // 5. 8-Step Harmonic Progression Sequencer
+            renderSequencerSteps();
+
+            // Power Button
+            document.getElementById('audio-power-btn').addEventListener('click', () => {
+                ensureAudioAndPlay();
+                showToast('Web Audio Polyphonic Resonance Engine Active');
+            });
+
+            // Panic / All Notes Off
+            document.getElementById('panic-btn').addEventListener('click', () => {
+                stopSequencer();
+                synth.silenceAll();
+                showToast('All voices silenced');
+            });
+
+            // Tuning System Toggles
+            document.getElementById('tune-ji-btn').addEventListener('click', () => {
+                state.tuningMode = 'ji';
+                document.getElementById('tune-ji-btn').classList.add('active');
+                document.getElementById('tune-et-btn').classList.remove('active');
+                ensureAudioAndPlay();
+                showToast('Switched to 5-Limit Just Intonation (Pure Ratios)');
+            });
+
+            document.getElementById('tune-et-btn').addEventListener('click', () => {
+                state.tuningMode = 'et';
+                document.getElementById('tune-et-btn').classList.add('active');
+                document.getElementById('tune-ji-btn').classList.remove('active');
+                ensureAudioAndPlay();
+                showToast('Switched to 12-Tone Equal Temperament (12-TET)');
+            });
+
+            // 3D Visualization Mode Selector
+            document.querySelectorAll('.viz-mode-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('.viz-mode-btn').forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    state.vizMode = btn.dataset.viz;
+                    visualizer.setTopologyMode(state.vizMode);
+                });
+            });
+
+            // Waveform Selector
+            document.querySelectorAll('.wave-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('.wave-btn').forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    state.waveform = btn.dataset.wave;
+                    document.getElementById('waveform-label').textContent = btn.textContent;
+                    synth.refreshWaveforms();
+                });
+            });
+
+            // Sliders
+            document.getElementById('overtone-slider').addEventListener('input', e => {
+                state.overtoneShimmer = parseInt(e.target.value, 10) / 100;
+                document.getElementById('overtone-val').textContent = `${e.target.value}%`;
+                synth.refreshWaveforms();
+            });
+
+            document.getElementById('filter-slider').addEventListener('input', e => {
+                state.filterCutoff = parseInt(e.target.value, 10);
+                document.getElementById('filter-val').textContent = `${state.filterCutoff} Hz`;
+                synth.updateFilter(state.filterCutoff);
+            });
+
+            document.getElementById('reverb-slider').addEventListener('input', e => {
+                state.reverbMix = parseInt(e.target.value, 10) / 100;
+                document.getElementById('reverb-val').textContent = `${e.target.value}%`;
+                synth.updateReverbMix(state.reverbMix);
+            });
+
+            // Voice Leading & Inversion Buttons
+            document.getElementById('inv-up-btn').addEventListener('click', () => {
+                if (state.activeIntervals.length === 0) return;
+                const lowest = state.activeIntervals.shift();
+                state.activeIntervals.push(lowest + 12);
+                ensureAudioAndPlay();
+            });
+
+            document.getElementById('inv-down-btn').addEventListener('click', () => {
+                if (state.activeIntervals.length === 0) return;
+                const highest = state.activeIntervals.pop();
+                state.activeIntervals.unshift(highest - 12);
+                ensureAudioAndPlay();
+            });
+
+            document.getElementById('voice-lead-toggle').addEventListener('click', e => {
+                state.autoVoiceLead = !state.autoVoiceLead;
+                e.target.classList.toggle('active', state.autoVoiceLead);
+                e.target.textContent = state.autoVoiceLead ? 'Auto-Lead: ON' : 'Auto-Lead: OFF';
+                document.getElementById('voicing-mode-label').textContent = state.autoVoiceLead ? 'Smooth Parsimony' : 'Root Position';
+            });
+
+            // Latch Mode Toggle
+            document.getElementById('latch-mode-btn').addEventListener('click', e => {
+                state.latchMode = !state.latchMode;
+                e.target.textContent = state.latchMode ? 'Latch Chord: ON' : 'Latch Chord: OFF';
+            });
+
+            // Scope Mode Toggle
+            document.getElementById('scope-mode-fft').addEventListener('click', () => {
+                state.scopeMode = 'fft';
+                document.getElementById('scope-mode-fft').className = 'text-[10px] px-2 py-0.5 rounded bg-sky-500/30 text-sky-200 border border-sky-400/40';
+                document.getElementById('scope-mode-lissajous').className = 'text-[10px] px-2 py-0.5 rounded bg-slate-800 text-slate-400 hover:text-white';
+            });
+            document.getElementById('scope-mode-lissajous').addEventListener('click', () => {
+                state.scopeMode = 'lissajous';
+                document.getElementById('scope-mode-lissajous').className = 'text-[10px] px-2 py-0.5 rounded bg-sky-500/30 text-sky-200 border border-sky-400/40';
+                document.getElementById('scope-mode-fft').className = 'text-[10px] px-2 py-0.5 rounded bg-slate-800 text-slate-400 hover:text-white';
+            });
+
+            // Sequencer Transport & Presets
+            document.getElementById('play-seq-btn').addEventListener('click', toggleSequencer);
+            document.getElementById('bpm-input').addEventListener('change', e => {
+                state.bpm = Math.max(40, Math.min(180, parseInt(e.target.value, 10) || 76));
+                if (state.isPlayingSeq) {
+                    stopSequencer();
+                    startSequencer();
+                }
+            });
+
+            document.getElementById('preset-prog-1').addEventListener('click', () => loadProgressionPreset('axis1', 'Cherry Axis I'));
+            document.getElementById('preset-prog-2').addEventListener('click', () => loadProgressionPreset('drift', 'Overtone Drift'));
+            document.getElementById('preset-prog-3').addEventListener('click', () => loadProgressionPreset('riemann', 'Neo-Riemannian Cycle'));
+        }
+
+        function loadProgressionPreset(key, name) {
+            state.sequence = JSON.parse(JSON.stringify(PROGRESSION_PRESETS[key]));
+            renderSequencerSteps();
+            showToast(`Loaded progression: ${name}`);
+        }
+
+        function renderSequencerSteps() {
+            const container = document.getElementById('sequencer-steps');
+            container.innerHTML = '';
+            state.sequence.forEach((step, idx) => {
+                const slot = document.createElement('div');
+                const isCurrent = state.currentStep === idx;
+                slot.className = `glass-btn rounded-xl p-2 cursor-pointer flex flex-col justify-between relative group ${isCurrent ? 'active ring-2 ring-sky-400' : ''}`;
+
+                const rootNote = NOTE_NAMES[(state.rootMidi + step.rootOffset) % 12].split('/')[0];
+                slot.innerHTML = `
+                    <div class="flex items-center justify-between">
+                        <span class="text-[10px] mono text-slate-400">0${idx + 1}</span>
+                        <button data-store="${idx}" title="Capture current chord into step ${idx + 1}" class="opacity-0 group-hover:opacity-100 text-[9px] px-1 rounded bg-sky-500/30 text-sky-200 hover:bg-sky-500/50 transition">Save</button>
+                    </div>
+                    <div class="text-xs font-semibold text-white truncate mt-0.5">${rootNote} ${step.label.replace(/^[A-G][♭♯]?\s*/, '')}</div>
+                `;
+
+                slot.addEventListener('click', e => {
+                    if (e.target.dataset.store !== undefined) {
+                        e.stopPropagation();
+                        state.sequence[idx] = {
+                            rootOffset: 0,
+                            intervals: [...state.activeIntervals],
+                            label: state.activeChordTitle.slice(0, 12)
+                        };
+                        renderSequencerSteps();
+                        showToast(`Captured current voicing into Step 0${idx + 1}`);
+                        return;
+                    }
+                    triggerSequencerStep(idx);
+                });
+
+                container.appendChild(slot);
+            });
+        }
+
+        function triggerSequencerStep(idx) {
+            state.currentStep = idx;
+            const step = state.sequence[idx];
+            const transposedIntervals = step.intervals.map(iv => iv + step.rootOffset);
+            const ledIntervals = applyParsimoniousVoiceLeading(state.activeIntervals, transposedIntervals);
+
+            state.activeIntervals = ledIntervals;
+            state.activeChordTitle = step.label;
+            ensureAudioAndPlay();
+            renderSequencerSteps();
+        }
+
+        let seqTimer = null;
+
+        function startSequencer() {
+            if (state.isPlayingSeq) return;
+            state.isPlayingSeq = true;
+            document.getElementById('play-seq-text').textContent = 'Stop';
+            document.getElementById('play-icon').innerHTML = '<rect x="5" y="4" width="4" height="12" rx="1"/><rect x="11" y="4" width="4" height="12" rx="1"/>';
+
+            const stepDurationMs = (60 / state.bpm) * 1000 * 2; // Half-note harmonic pacing
+            let nextStep = (state.currentStep + 1) % state.sequence.length;
+            triggerSequencerStep(nextStep);
+
+            seqTimer = setInterval(() => {
+                nextStep = (state.currentStep + 1) % state.sequence.length;
+                triggerSequencerStep(nextStep);
+            }, stepDurationMs);
+        }
+
+        function stopSequencer() {
+            state.isPlayingSeq = false;
+            clearInterval(seqTimer);
+            seqTimer = null;
+            document.getElementById('play-seq-text').textContent = 'Play Progression';
+            document.getElementById('play-icon').innerHTML = '<path d="M6.3 2.841A1.5 1.5 0 004 4.11V15.89a1.5 1.5 0 002.3 1.269l9.344-5.89a1.5 1.5 0 000-2.538L6.3 2.84z"/>';
+        }
+
+        function toggleSequencer() {
+            if (state.isPlayingSeq) stopSequencer();
+            else startSequencer();
+        }
+
+        // ==========================================
+        // 8. INITIALIZATION & MAIN ANIMATION LOOP
+        // ==========================================
+
+        let visualizer = null;
+
+        window.onload = function () {
+            resizeScopeCanvas();
+            initUIControls();
+            updateHarmonicUI();
+
+            const container = document.getElementById('webgl-container');
+            visualizer = new HarmonicWebGLVisualizer(container);
+
+            function animate(nowMs) {
+                requestAnimationFrame(animate);
+                const time = (nowMs || 0) * 0.001;
+                const audioEnergy = renderAudioScope(time);
+                visualizer.update(time, audioEnergy);
+            }
+
+            animate(0);
+        };
+    </script>
+</body>
+</html>
