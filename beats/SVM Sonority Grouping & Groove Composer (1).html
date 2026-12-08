@@ -1,0 +1,2460 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Non-12-EDO Free Harmolodic &amp; Beat-Space Lab</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            obsidian: '#07090e',
+            panel: '#0d111a',
+            card: '#131926',
+            borderline: '#1f293d',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background-color: #07090e;
+      color: #e2e8f0;
+      overflow-x: hidden;
+    }
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: #0d111a; }
+    ::-webkit-scrollbar-thumb { background: #263248; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #38bdf8; }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: #1e293b;
+      height: 5px;
+      border-radius: 9999px;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #38bdf8;
+      cursor: pointer;
+      border: 2px solid #07090e;
+      box-shadow: 0 0 8px rgba(56, 189, 248, 0.6);
+      transition: transform 0.1s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+    }
+    #webgl-container canvas {
+      display: block;
+      width: 100% !important;
+      height: 100% !important;
+      outline: none;
+    }
+    .glass-panel {
+      background: rgba(13, 17, 26, 0.88);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+  </style>
+</head>
+<body class="flex flex-col min-h-screen lg:h-screen lg:overflow-hidden select-none">
+
+  <!-- TOP HEADER & TRANSPORT BAR -->
+  <header class="w-full border-b border-borderline bg-panel/95 px-3 py-2 flex flex-wrap items-center justify-between gap-2 z-30 shrink-0">
+    <div class="flex items-center gap-2.5">
+      <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-amber-500/25 via-cyan-500/20 to-violet-600/30 border border-amber-400/40 flex items-center justify-center shadow-inner">
+        <svg class="w-4 h-4 text-amber-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polygon points="12 2 22 8.5 22 15.5 12 22 2 15.5 2 8.5 12 2"></polygon>
+          <circle cx="12" cy="12" r="3"></circle>
+        </svg>
+      </div>
+      <div>
+        <div class="flex items-center gap-2">
+          <h1 class="text-sm sm:text-base font-bold tracking-tight text-slate-100">Free Harmolodic &amp; EDO Beat-Space Lab</h1>
+          <span id="badge-edo" class="px-2 py-0.5 text-[11px] font-mono font-semibold rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">31-EDO</span>
+          <span id="badge-architecture" class="px-2 py-0.5 text-[11px] font-mono font-semibold rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/40">FREE HARMOLODIC</span>
+        </div>
+        <p class="text-[11px] text-slate-400 hidden sm:block">Independent Voice Trajectories, Multi-Root Constellations, Drone Anchors &amp; Elastic Breath Timing</p>
+      </div>
+    </div>
+
+    <!-- TRANSPORT CONTROLS -->
+    <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+      <button id="btn-prev" title="Previous Step" class="p-2 rounded-lg bg-card hover:bg-slate-800 border border-borderline text-slate-300 transition active:scale-95">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+      </button>
+      <button id="btn-play" class="px-3.5 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/50 text-emerald-300 font-medium text-xs sm:text-sm flex items-center gap-1.5 transition active:scale-95 shadow-sm shadow-emerald-500/10">
+        <svg id="icon-play" class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+        <svg id="icon-pause" class="w-4 h-4 hidden" fill="currentColor" viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+        <span id="text-play">Play</span>
+      </button>
+      <button id="btn-next" title="Next Step" class="p-2 rounded-lg bg-card hover:bg-slate-800 border border-borderline text-slate-300 transition active:scale-95">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+      </button>
+      <button id="btn-loop" class="px-2.5 py-1.5 rounded-lg bg-cyan-500/20 border border-cyan-400/40 text-cyan-300 text-xs font-mono transition" title="Toggle Loop">
+        LOOP: ON
+      </button>
+      <button id="btn-audition-phantom" class="px-2.5 py-1.5 rounded-lg bg-card hover:bg-slate-800 border border-borderline text-slate-400 text-xs font-mono transition flex items-center gap-1.5" title="Reinforce primary & secondary combination-tone roots">
+        <span class="w-2 h-2 rounded-full bg-amber-400/40" id="dot-phantom"></span>
+        <span>Constellation Sub: OFF</span>
+      </button>
+      <button id="btn-generate-top" class="px-3.5 py-1.5 rounded-lg bg-gradient-to-r from-amber-400 via-cyan-400 to-blue-500 hover:brightness-110 text-slate-950 font-semibold text-xs sm:text-sm shadow-md shadow-cyan-500/20 transition active:scale-95">
+        Generate Trajectory
+      </button>
+    </div>
+  </header>
+
+  <!-- MAIN WORKSPACE GRID -->
+  <div class="flex-1 flex flex-col lg:flex-row overflow-hidden relative">
+
+    <!-- LEFT SIDEBAR: HARMOLODIC & TUNING CONTROLS -->
+    <aside id="left-drawer" class="w-full lg:w-80 xl:w-[345px] border-b lg:border-b-0 lg:border-r border-borderline bg-panel flex flex-col overflow-y-auto shrink-0 z-20 max-h-[55vh] lg:max-h-full">
+      <div class="p-3.5 space-y-3.5">
+
+        <!-- SECTION 0: HARMONIC PARADIGM (DON CHERRY FREE HARMOLODIC vs ROOT-CENTRIC) -->
+        <div class="bg-gradient-to-br from-amber-500/10 via-card to-violet-500/10 border border-amber-400/35 rounded-xl p-3 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xs font-semibold uppercase tracking-wider text-amber-300">0. Harmonic Architecture</h2>
+            <span id="architecture-hint" class="text-[10px] font-mono text-amber-200/80">Poly-Melodic Field</span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-1.5">
+            <button id="btn-mode-harmolodic" class="py-1.5 px-2 rounded-lg text-xs font-mono font-semibold bg-amber-500/25 border border-amber-400 text-amber-200 transition">
+              Free Harmolodic
+            </button>
+            <button id="btn-mode-centric" class="py-1.5 px-2 rounded-lg text-xs font-mono bg-slate-900 hover:bg-slate-800 border border-borderline text-slate-400 transition">
+              Root-Centric
+            </button>
+          </div>
+
+          <!-- Drone Anchor & Elastic Breath Controls -->
+          <div class="grid grid-cols-2 gap-2 pt-0.5">
+            <div>
+              <label class="block text-[10px] text-slate-400 mb-1">Drone / Pedal Anchor</label>
+              <select id="select-drone" class="w-full bg-slate-950 border border-borderline rounded-lg px-2 py-1 text-xs font-mono text-amber-200 focus:outline-none focus:border-amber-400">
+                <option value="none">None (All Free)</option>
+                <option value="bass" selected>Tonic Bass Drone</option>
+                <option value="fifth">Open 1:3/2 Dyad</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[10px] text-slate-400 mb-1">Voice Motion Style</label>
+              <select id="select-trajectory-style" class="w-full bg-slate-950 border border-borderline rounded-lg px-2 py-1 text-xs font-mono text-cyan-200 focus:outline-none focus:border-cyan-400">
+                <option value="contrary" selected>Contrary / Oblique</option>
+                <option value="harmolodic">Harmolodic Transp.</option>
+                <option value="modal">Modal Orbit</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- SVM Groove Selector & Cluster Builder -->
+          <div class="pt-1.5 border-t border-borderline/70 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] text-cyan-300 font-semibold">SVM Sonority Groove &amp; Palette</span>
+              <span id="svm-accuracy-badge" class="text-[10px] font-mono text-emerald-300">RBF SVM (4 Groups)</span>
+            </div>
+            <div class="flex gap-1.5">
+              <select id="select-groove" class="flex-1 bg-slate-950 border border-cyan-500/40 rounded-lg px-2 py-1 text-xs font-mono text-cyan-200 focus:outline-none focus:border-cyan-400">
+                <option value="polymodal_pivot" selected>Polymodal Pivot (Free Multi-Root)</option>
+                <option value="breath_float">Breath &amp; Drone Float (Slow Δf)</option>
+                <option value="beat_drive">Beat-Locked Drive (Pulse Sync)</option>
+                <option value="ct_anchor">Combination-Rooted Arc (f₂−f₁)</option>
+              </select>
+              <button id="btn-clear-prog" title="Clear progression down to seed event to hand-pick chords from SVM groups" class="px-2 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 border border-borderline text-[10px] font-mono text-rose-300 transition">
+                Clear
+              </button>
+            </div>
+            <div id="svm-cluster-chips" class="grid grid-cols-2 gap-1.5">
+              <!-- Interactive SVM class filter tabs -->
+            </div>
+            <!-- Interactive list of SVM-grouped chords to audition & pick -->
+            <div id="svm-candidate-list" class="max-h-36 overflow-y-auto space-y-1 pr-0.5 bg-slate-950/70 border border-borderline/80 rounded-lg p-1.5">
+              <!-- Populated with top chords in selected SVM cluster -->
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between pt-1 border-t border-borderline/60">
+            <div>
+              <span class="text-[11px] text-slate-200 font-medium block">Elastic Breath Phrasing</span>
+              <span class="text-[10px] text-slate-400">Step duration driven by Δf period &amp; tension</span>
+            </div>
+            <button id="btn-elastic-time" class="px-2.5 py-1 rounded-md text-[11px] font-mono bg-emerald-500/20 border border-emerald-400/50 text-emerald-200">
+              ELASTIC: ON
+            </button>
+          </div>
+        </div>
+
+        <!-- SECTION 1: TUNING SYSTEM & SEED TONES -->
+        <div class="bg-card/90 border border-borderline rounded-xl p-3 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xs font-semibold uppercase tracking-wider text-cyan-400">1. Tuning &amp; Seed Voices</h2>
+            <span id="step-size-readout" class="text-[11px] font-mono text-slate-400">38.71 ¢/step</span>
+          </div>
+
+          <!-- EDO Presets -->
+          <div>
+            <div class="grid grid-cols-4 gap-1 mb-2" id="edo-presets">
+              <button data-edo="12" class="edo-btn py-1 rounded-md text-xs font-mono bg-slate-800/80 hover:bg-slate-700 border border-slate-700 text-slate-300">12</button>
+              <button data-edo="17" class="edo-btn py-1 rounded-md text-xs font-mono bg-slate-800/80 hover:bg-slate-700 border border-slate-700 text-slate-300">17</button>
+              <button data-edo="19" class="edo-btn py-1 rounded-md text-xs font-mono bg-slate-800/80 hover:bg-slate-700 border border-slate-700 text-slate-300">19</button>
+              <button data-edo="22" class="edo-btn py-1 rounded-md text-xs font-mono bg-slate-800/80 hover:bg-slate-700 border border-slate-700 text-slate-300">22</button>
+              <button data-edo="24" class="edo-btn py-1 rounded-md text-xs font-mono bg-slate-800/80 hover:bg-slate-700 border border-slate-700 text-slate-300">24</button>
+              <button data-edo="31" class="edo-btn py-1 rounded-md text-xs font-mono bg-cyan-500/25 border border-cyan-400 text-cyan-200 font-semibold">31</button>
+              <button data-edo="41" class="edo-btn py-1 rounded-md text-xs font-mono bg-slate-800/80 hover:bg-slate-700 border border-slate-700 text-slate-300">41</button>
+              <button data-edo="53" class="edo-btn py-1 rounded-md text-xs font-mono bg-slate-800/80 hover:bg-slate-700 border border-slate-700 text-slate-300">53</button>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="text-[11px] font-mono text-slate-400 w-14">Custom:</span>
+              <input id="slider-edo" type="range" min="5" max="72" value="31" class="flex-1">
+              <span id="val-edo" class="text-xs font-mono text-cyan-300 w-7 text-right">31</span>
+            </div>
+          </div>
+
+          <!-- Base Frequency & Prime Limit -->
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">Base Tonic (Hz)</label>
+              <select id="select-base-freq" class="w-full bg-slate-900 border border-borderline rounded-lg px-2 py-1 text-xs font-mono text-slate-200">
+                <option value="110.00">A2 (110.0 Hz)</option>
+                <option value="130.81" selected>C3 (130.8 Hz)</option>
+                <option value="146.83">D3 (146.8 Hz)</option>
+                <option value="164.81">E3 (164.8 Hz)</option>
+                <option value="220.00">A3 (220.0 Hz)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">Prime Limit</label>
+              <select id="select-prime-limit" class="w-full bg-slate-900 border border-borderline rounded-lg px-2 py-1 text-xs font-mono text-slate-200">
+                <option value="5">5-Limit (Triadic)</option>
+                <option value="7" selected>7-Limit (Septimal)</option>
+                <option value="11">11-Limit (Neutral)</option>
+                <option value="13">13-Limit (Tridecimal)</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Partial Spectrum / Timbre Preset -->
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label class="text-[11px] text-slate-400">Resonator Partial Spectrum</label>
+              <span id="spectrum-mode-tag" class="text-[10px] font-mono text-cyan-300">5 partials</span>
+            </div>
+            <select id="select-timbre" class="w-full bg-slate-900 border border-borderline rounded-lg px-2 py-1 text-xs font-mono text-slate-200 mb-1.5">
+              <option value="harmonic" selected>Harmonic Horn/String (1..5)</option>
+              <option value="pure">Pure Sine Fundamentals (1.0)</option>
+              <option value="ombak">Paired Ombak Detuned (1.00, 1.006)</option>
+              <option value="metallophone">Inharmonic Metallophone (1, 2.71, 5.18)</option>
+              <option value="custom">Custom Partial Ratios &amp; Amps</option>
+            </select>
+            <input id="input-custom-partials" type="text" value="1:1.0, 2:0.55, 3:0.32, 4:0.18, 5:0.10" class="hidden w-full bg-slate-950 border border-borderline rounded-lg px-2 py-1 text-[11px] font-mono text-emerald-300" placeholder="ratio:amp, ratio:amp ..." />
+          </div>
+
+          <!-- Interactive Microtonal Seed Keyboard -->
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label class="text-[11px] text-slate-400">Seed Tones (Click steps to toggle)</label>
+              <button id="btn-seed-preset" class="text-[11px] text-cyan-400 hover:underline font-mono">Auto-Seed</button>
+            </div>
+            <div id="seed-step-grid" class="flex flex-wrap gap-1 max-h-24 overflow-y-auto p-1.5 bg-slate-950/80 rounded-lg border border-borderline"></div>
+            <div class="flex items-center justify-between mt-1.5 text-[11px] font-mono text-slate-400">
+              <span>Seed: <strong id="seed-summary" class="text-emerald-300">[0, 10, 18, 25]</strong></span>
+              <span>Events: <select id="select-prog-len" class="bg-slate-900 border border-borderline rounded px-1 py-0.5 text-slate-200">
+                <option value="4">4</option>
+                <option value="6">6</option>
+                <option value="8" selected>8</option>
+                <option value="12">12</option>
+                <option value="16">16</option>
+              </select></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- SECTION 2: RHYTHM & ELASTIC BEAT COUPLING -->
+        <div class="bg-card/90 border border-borderline rounded-xl p-3 space-y-2">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xs font-semibold uppercase tracking-wider text-emerald-400">2. Pulse &amp; Beat-Period Coupling</h2>
+            <span id="target-beat-readout" class="text-[11px] font-mono text-emerald-300">Grid: 4.00 Hz</span>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <span class="text-[11px] text-slate-400 w-16">Base Pulse:</span>
+            <input id="slider-bpm" type="range" min="40" max="180" value="105" class="flex-1">
+            <span id="val-bpm" class="text-xs font-mono text-slate-200 w-16 text-right">105 BPM</span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[10px] text-slate-400 mb-1">Base Meter</label>
+              <select id="select-meter" class="w-full bg-slate-900 border border-borderline rounded-lg px-2 py-1 text-xs font-mono text-slate-200">
+                <option value="4/4" selected>4/4 Open</option>
+                <option value="3/4">3/4 Triple</option>
+                <option value="5/4">5/4 Quintuple</option>
+                <option value="7/8">7/8 Septuple</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[10px] text-slate-400 mb-1">Beat Subdivision</label>
+              <select id="select-subdiv" class="w-full bg-slate-900 border border-borderline rounded-lg px-2 py-1 text-xs font-mono text-slate-200">
+                <option value="1">1x (Quarter Pulse)</option>
+                <option value="2" selected>2x (Eighth Pulse)</option>
+                <option value="3">3x (Triplet Pulse)</option>
+                <option value="4">4x (16th Pulse)</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- SECTION 3: MULTI-LAYER WEIGHTS -->
+        <div class="bg-card/90 border border-borderline rounded-xl p-3 space-y-2">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xs font-semibold uppercase tracking-wider text-violet-400">3. Trajectory &amp; Field Weights</h2>
+            <button id="btn-reset-weights" class="text-[11px] text-slate-400 hover:text-slate-200 font-mono">Reset</button>
+          </div>
+
+          <div class="space-y-1.5 text-xs">
+            <div>
+              <div class="flex justify-between text-[11px]">
+                <span class="text-slate-300">Prime-Limit Resonance</span>
+                <span id="w-prime-val" class="font-mono text-cyan-300">0.85</span>
+              </div>
+              <input id="w-prime" type="range" min="0" max="1" step="0.05" value="0.85" class="w-full">
+            </div>
+
+            <div>
+              <div class="flex justify-between text-[11px]">
+                <span id="label-w-phantom" class="text-amber-200">Multi-Root Constellation Resonance</span>
+                <span id="w-phantom-val" class="font-mono text-amber-300">0.90</span>
+              </div>
+              <input id="w-phantom" type="range" min="0" max="1" step="0.05" value="0.90" class="w-full">
+            </div>
+
+            <div>
+              <div class="flex justify-between text-[11px]">
+                <span class="text-slate-300">Beat-Period Coupling</span>
+                <span id="w-rhythm-val" class="font-mono text-emerald-300">0.75</span>
+              </div>
+              <input id="w-rhythm" type="range" min="0" max="1" step="0.05" value="0.75" class="w-full">
+            </div>
+
+            <div>
+              <div class="flex justify-between text-[11px]">
+                <span id="label-w-voice" class="text-slate-300">Voice Trajectory Independence</span>
+                <span id="w-voice-val" class="font-mono text-violet-300">0.80</span>
+              </div>
+              <input id="w-voice" type="range" min="0" max="1" step="0.05" value="0.80" class="w-full">
+            </div>
+
+            <div>
+              <div class="flex justify-between text-[11px]">
+                <span class="text-slate-300">Plomp–Levelt Roughness Filter</span>
+                <span id="w-rough-val" class="font-mono text-rose-300">0.70</span>
+              </div>
+              <input id="w-rough" type="range" min="0" max="1" step="0.05" value="0.70" class="w-full">
+            </div>
+
+            <div class="pt-1 border-t border-borderline/70 flex items-center justify-between">
+              <div>
+                <span class="text-[11px] text-slate-200 font-medium block">Comma Ledger Mode</span>
+                <span class="text-[10px] text-slate-400">Open spiral drift vs. tonic closure</span>
+              </div>
+              <button id="btn-comma-mode" data-mode="spiral" class="px-2.5 py-1 rounded-md text-[11px] font-mono bg-amber-500/20 border border-amber-400/40 text-amber-200">
+                OPEN SPIRAL
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- SECTION 4: TEMPERAMENT QUOTIENT & COMMA DIAGNOSTICS -->
+        <div class="bg-card/90 border border-borderline rounded-xl p-3 space-y-1.5">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xs font-semibold uppercase tracking-wider text-amber-400">4. Temperament &amp; Comma Ledger</h2>
+            <span id="diag-fifth-cycle" class="text-[10px] font-mono text-slate-400">Cycle L=31</span>
+          </div>
+          <div id="diag-temperament-box" class="text-[11px] font-mono bg-slate-950/80 border border-borderline/80 rounded-lg p-2 space-y-1 text-slate-300"></div>
+        </div>
+
+      </div>
+    </aside>
+
+    <!-- CENTER: 3D WEBGL TONAL-SPATIAL LATTICE + PROGRESSION TIMELINE -->
+    <main class="flex-1 flex flex-col relative min-h-[420px] lg:min-h-0 bg-obsidian overflow-hidden">
+
+      <!-- 3D WEBGL CANVAS VIEWPORT -->
+      <div id="webgl-container" class="relative flex-1 w-full h-full cursor-grab active:cursor-grabbing">
+        <!-- Floating Axis Legend & Camera Controls -->
+        <div class="absolute top-3 left-3 z-10 flex flex-col gap-1.5 pointer-events-none">
+          <div class="glass-panel border border-borderline/80 rounded-xl px-3 py-2 text-[11px] space-y-1 shadow-lg">
+            <div class="font-semibold text-slate-200 uppercase tracking-wider text-[10px] mb-1">Harmolodic Multi-Root State Field</div>
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-cyan-400 inline-block shadow-[0_0_8px_#22d3ee]"></span>
+              <span class="text-slate-300"><strong class="text-cyan-300">X-Axis:</strong> 3- &amp; 7-Limit Prime Vector</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-violet-400 inline-block shadow-[0_0_8px_#a78bfa]"></span>
+              <span class="text-slate-300"><strong class="text-violet-300">Y-Axis:</strong> Voice Trajectory Centroid</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-rose-400 inline-block shadow-[0_0_8px_#fb7185]"></span>
+              <span class="text-slate-300"><strong class="text-rose-300">Z-Axis:</strong> 5-Limit Axis + JI Comma Ledger</span>
+            </div>
+            <div class="border-t border-borderline/60 pt-1 mt-1 flex flex-wrap gap-2.5 text-[10px] font-mono">
+              <span class="text-emerald-300">● Moving Voice</span>
+              <span class="text-amber-300">◆ Primary Root</span>
+              <span class="text-pink-300">◇ Competing Roots</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Floating Camera Toolbar -->
+        <div class="absolute top-3 right-3 z-10 flex items-center gap-1.5">
+          <button id="btn-toggle-labels" class="glass-panel hover:bg-slate-800 border border-borderline rounded-lg px-2.5 py-1.5 text-[11px] font-mono text-slate-300 transition">
+            Labels: ON
+          </button>
+          <button id="btn-reset-cam" class="glass-panel hover:bg-slate-800 border border-borderline rounded-lg px-2.5 py-1.5 text-[11px] font-mono text-slate-300 transition">
+            Reset View
+          </button>
+        </div>
+
+        <!-- 3D Projected HTML Labels Overlay -->
+        <div id="webgl-labels" class="absolute inset-0 pointer-events-none overflow-hidden z-10"></div>
+
+        <!-- Real-Time Beat Envelope Oscilloscope Overlay -->
+        <div class="absolute bottom-3 left-3 z-10 glass-panel border border-borderline/90 rounded-xl p-2.5 w-64 sm:w-72 shadow-xl">
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-[10px] font-mono uppercase tracking-wider text-slate-400">Beat Envelope &amp; Breath</span>
+            <span id="osc-beat-hz" class="text-[11px] font-mono text-emerald-400 font-semibold">Δf: 0.0 Hz</span>
+          </div>
+          <canvas id="beat-oscilloscope" class="w-full h-14 rounded-lg bg-slate-950/90 border border-borderline/60"></canvas>
+        </div>
+      </div>
+
+      <!-- BOTTOM PROGRESSION TIMELINE STRIP -->
+      <div class="border-t border-borderline bg-panel/95 p-2.5 shrink-0 z-20">
+        <div class="flex items-center justify-between mb-1.5 px-1">
+          <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-300">Poly-Melodic Harmonic Trajectory (Elastic Breath Durations)</span>
+          <span id="progression-meta" class="text-[11px] font-mono text-slate-400">Click any event to inspect &amp; audition</span>
+        </div>
+        <div id="progression-timeline" class="flex gap-2 overflow-x-auto pb-1"></div>
+      </div>
+
+    </main>
+
+    <!-- RIGHT SIDEBAR: TELEMETRY & HARMOLODIC FIELD INSPECTOR -->
+    <aside class="w-full lg:w-80 xl:w-96 border-t lg:border-t-0 lg:border-l border-borderline bg-panel flex flex-col overflow-y-auto shrink-0 z-20 max-h-[50vh] lg:max-h-full">
+      <div class="p-3.5 space-y-3.5">
+
+        <!-- ACTIVE SONORITY SUMMARY -->
+        <div class="bg-card border border-borderline rounded-xl p-3 space-y-2">
+          <div class="flex items-center justify-between">
+            <span id="insp-chord-title" class="text-xs font-bold uppercase tracking-wider text-cyan-300">Event 1 / 8</span>
+            <span id="insp-score-badge" class="px-2 py-0.5 rounded-full text-[11px] font-mono bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">Resonance: 94.2</span>
+          </div>
+
+          <!-- Multi-Root Constellation Display -->
+          <div class="bg-amber-500/10 border border-amber-400/35 rounded-lg p-2 space-y-1">
+            <div class="flex items-center justify-between">
+              <span class="text-[10px] text-amber-300 uppercase font-semibold">Evidenced Root Constellation</span>
+              <span id="insp-breath-dur" class="text-[10px] font-mono text-emerald-300">Breath: 2.28s</span>
+            </div>
+            <div id="insp-root-constellation" class="flex flex-wrap gap-1.5 pt-0.5">
+              <!-- Populated with primary & competing virtual roots -->
+            </div>
+          </div>
+
+          <!-- Multiplicity & JI Comma Ledger -->
+          <div class="grid grid-cols-2 gap-2 text-[11px] font-mono">
+            <div class="bg-slate-950/70 border border-borderline/70 rounded-lg px-2 py-1.5">
+              <span class="text-[10px] text-slate-400 block">Root Multiplicity</span>
+              <span id="insp-ambiguity" class="text-pink-300 font-semibold">Bimodal (0.82)</span>
+            </div>
+            <div class="bg-slate-950/70 border border-borderline/70 rounded-lg px-2 py-1.5">
+              <span class="text-[10px] text-slate-400 block">JI Comma Ledger</span>
+              <span id="insp-comma-ledger" class="text-rose-300 font-semibold">0.0 ¢</span>
+            </div>
+          </div>
+
+          <!-- Harmolodic Trajectory Rationale -->
+          <div class="bg-slate-900/90 border border-borderline/80 rounded-lg p-2.5">
+            <div class="text-[10px] font-semibold uppercase tracking-wider text-violet-300 mb-1">Harmolodic &amp; Acoustic Rationale</div>
+            <p id="insp-rationale" class="text-xs text-slate-300 leading-relaxed"></p>
+          </div>
+        </div>
+
+        <!-- ACTIVE VOICES & TRAJECTORY MOTION -->
+        <div class="bg-card border border-borderline rounded-xl p-3">
+          <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-300 mb-2">Voice Lines &amp; Trajectory Deltas</h3>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-[11px] font-mono">
+              <thead>
+                <tr class="border-b border-borderline text-slate-400">
+                  <th class="py-1 pr-2">Line</th>
+                  <th class="py-1 px-2">Step (Δ)</th>
+                  <th class="py-1 px-2">Freq (Hz)</th>
+                  <th class="py-1 pl-2">Nearest JI</th>
+                </tr>
+              </thead>
+              <tbody id="insp-voices-table" class="divide-y divide-borderline/40 text-slate-200"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- PAIRWISE INTER-TONE BEATING & COMBINATION TONES -->
+        <div class="bg-card border border-borderline rounded-xl p-3 space-y-2">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-300">Partial Roughness &amp; Combination Tones</h3>
+            <span class="text-[10px] font-mono text-slate-400">CB + f₂−f₁ / 2f₁−f₂</span>
+          </div>
+          <p class="text-[11px] text-slate-400">
+            <span class="text-emerald-400 font-mono">≤12Hz</span> Breath Beat •
+            <span class="text-rose-400 font-mono">CB</span> Plomp–Levelt •
+            <span class="text-amber-400 font-mono">CT</span> Virtual Pitch
+          </p>
+          <div id="insp-beats-list" class="space-y-1.5 max-h-56 overflow-y-auto pr-1"></div>
+        </div>
+
+      </div>
+    </aside>
+
+  </div>
+
+  <!-- STATUS TOAST / MESSAGE BOX -->
+  <div id="toast-box" class="fixed bottom-5 right-5 z-50 pointer-events-none opacity-0 transition-opacity duration-300 bg-slate-900 border border-amber-400/50 text-amber-200 text-xs font-mono px-3.5 py-2.5 rounded-xl shadow-2xl">
+    Status message
+  </div>
+
+  <script>
+    /**
+     * ============================================================================
+     * FREE HARMOLODIC & NON-12-EDO PSYCHOACOUSTIC ENGINE
+     * ============================================================================
+     * Synthesizes Don Cherry's "Free Harmonic Structures" with rigorous N-EDO
+     * temperament & Plomp–Levelt / combination-tone acoustics:
+     *
+     * 1. Free Harmolodic Mode vs. Root-Centric Mode:
+     *    - Free Harmolodic Mode treats harmony as the emergent resonance of
+     *      independent melodic voice trajectories (contrary, oblique, or parallel
+     *      harmolodic transpositions) rather than vertical block-chord templates.
+     *    - Multi-Root Constellation: Computes competing tonal centers (primary +
+     *      secondary virtual roots) and rewards rich bimodal/polymodal overlap
+     *      instead of penalizing ambiguity.
+     *    - Drone / Pedal Anchor: Pins tonic bass or open 1:3/2 fifth while upper
+     *      lines orbit freely through prime-limit space.
+     *    - Elastic Breath Phrasing: Modulates each event's duration from its
+     *      internal beat period (1 / Δf) and acoustic tension.
+     */
+
+    // ---------------------------------------------------------------------------
+    // 1. GLOBAL APPLICATION STATE
+    // ---------------------------------------------------------------------------
+    const state = {
+      harmonicArchitecture: 'harmolodic', // 'harmolodic' | 'centric'
+      droneMode: 'bass', // 'none' | 'bass' | 'fifth'
+      trajectoryStyle: 'contrary', // 'contrary' | 'harmolodic' | 'modal'
+      elasticTiming: true,
+      groovePreset: 'polymodal_pivot', // 'polymodal_pivot' | 'breath_float' | 'beat_drive' | 'ct_anchor'
+      svmClusters: {},
+      selectedSVMClass: 1,
+
+      edo: 31,
+      baseFreq: 130.81,
+      primeLimit: 7,
+      timbrePreset: 'harmonic',
+      partials: [
+        { ratio: 1, amp: 1.0 },
+        { ratio: 2, amp: 0.55 },
+        { ratio: 3, amp: 0.32 },
+        { ratio: 4, amp: 0.18 },
+        { ratio: 5, amp: 0.10 },
+      ],
+      seedSteps: [0, 18, 25, 36],
+      progLength: 8,
+      bpm: 105,
+      meter: '4/4',
+      subdiv: 2,
+      commaMode: 'spiral', // 'lock' | 'spiral'
+      weights: {
+        prime: 0.85,
+        phantom: 0.90,
+        rhythm: 0.75,
+        voice: 0.80,
+        rough: 0.70,
+      },
+      progression: [],
+      activeIndex: 0,
+      isPlaying: false,
+      loop: true,
+      auditionPhantom: false,
+      showLabels: true,
+    };
+
+    const TIMBRE_PRESETS = {
+      harmonic: [
+        { ratio: 1, amp: 1.0 },
+        { ratio: 2, amp: 0.55 },
+        { ratio: 3, amp: 0.32 },
+        { ratio: 4, amp: 0.18 },
+        { ratio: 5, amp: 0.10 },
+      ],
+      pure: [{ ratio: 1, amp: 1.0 }],
+      ombak: [
+        { ratio: 1.0, amp: 0.85 },
+        { ratio: 1.006, amp: 0.82 },
+        { ratio: 2.0, amp: 0.35 },
+        { ratio: 2.012, amp: 0.32 },
+      ],
+      metallophone: [
+        { ratio: 1.0, amp: 1.0 },
+        { ratio: 2.71, amp: 0.48 },
+        { ratio: 5.18, amp: 0.24 },
+      ],
+    };
+
+    const JI_LIBRARY = [
+      { ratio: 1 / 1, label: '1:1', limit: 3, vec: [0, 0, 0] },
+      { ratio: 16 / 15, label: '16:15', limit: 5, vec: [-1, -1, 0] },
+      { ratio: 9 / 8, label: '9:8', limit: 3, vec: [2, 0, 0] },
+      { ratio: 8 / 7, label: '8:7', limit: 7, vec: [0, 0, -1] },
+      { ratio: 7 / 6, label: '7:6', limit: 7, vec: [-1, 0, 1] },
+      { ratio: 6 / 5, label: '6:5', limit: 5, vec: [1, -1, 0] },
+      { ratio: 11 / 9, label: '11:9', limit: 11, vec: [-2, 0, 0] },
+      { ratio: 5 / 4, label: '5:4', limit: 5, vec: [0, 1, 0] },
+      { ratio: 9 / 7, label: '9:7', limit: 7, vec: [2, 0, -1] },
+      { ratio: 4 / 3, label: '4:3', limit: 3, vec: [-1, 0, 0] },
+      { ratio: 11 / 8, label: '11:8', limit: 11, vec: [0, 0, 0] },
+      { ratio: 7 / 5, label: '7:5', limit: 7, vec: [0, -1, 1] },
+      { ratio: 3 / 2, label: '3:2', limit: 3, vec: [1, 0, 0] },
+      { ratio: 8 / 5, label: '8:5', limit: 5, vec: [0, -1, 0] },
+      { ratio: 5 / 3, label: '5:3', limit: 5, vec: [-1, 1, 0] },
+      { ratio: 12 / 7, label: '12:7', limit: 7, vec: [1, 0, -1] },
+      { ratio: 7 / 4, label: '7:4', limit: 7, vec: [0, 0, 1] },
+      { ratio: 16 / 9, label: '16:9', limit: 3, vec: [-2, 0, 0] },
+      { ratio: 15 / 8, label: '15:8', limit: 5, vec: [1, 1, 0] },
+      { ratio: 2 / 1, label: '2:1', limit: 3, vec: [0, 0, 0] },
+    ];
+
+    function parseCustomPartials(str) {
+      const items = String(str || '')
+        .split(',')
+        .map(s => s.trim())
+        .filter(Boolean)
+        .map(pair => {
+          const [rStr, aStr] = pair.split(':');
+          const ratio = parseFloat(rStr);
+          const amp = parseFloat(aStr);
+          return Number.isFinite(ratio) && ratio > 0
+            ? { ratio, amp: Number.isFinite(amp) && amp > 0 ? amp : 0.5 }
+            : null;
+        })
+        .filter(Boolean);
+      return items.length > 0 ? items : TIMBRE_PRESETS.harmonic;
+    }
+
+    function gcd(a, b) {
+      let x = Math.abs(Math.round(a));
+      let y = Math.abs(Math.round(b));
+      while (y !== 0) {
+        const t = y;
+        y = x % y;
+        x = t;
+      }
+      return x || 1;
+    }
+
+    function stepToFreq(step, edo = state.edo, baseFreq = state.baseFreq) {
+      return baseFreq * Math.pow(2, step / edo);
+    }
+
+    function freqToExactStep(freq, edo = state.edo, baseFreq = state.baseFreq) {
+      return edo * Math.log2(Math.max(1e-6, freq) / baseFreq);
+    }
+
+    function getTargetBeatHz() {
+      return (state.bpm / 60) * state.subdiv;
+    }
+
+    function getNativeGenerators(edo, primeLimit) {
+      const primes = [
+        { p: 3, ratio: 3 / 2, label: '3:2' },
+        { p: 5, ratio: 5 / 4, label: '5:4' },
+        { p: 7, ratio: 7 / 4, label: '7:4' },
+        { p: 11, ratio: 11 / 8, label: '11:8' },
+        { p: 13, ratio: 13 / 8, label: '13:8' },
+      ].filter(item => item.p <= primeLimit);
+
+      return primes.map(item => {
+        const exact = edo * Math.log2(item.ratio);
+        const step = Math.round(exact);
+        const errorCents = ((step - exact) * 1200) / edo;
+        return { ...item, step, errorCents };
+      });
+    }
+
+    function getNearestJI(stepDiff, edo = state.edo, primeLimit = state.primeLimit) {
+      const octaves = Math.floor(stepDiff / edo);
+      const normSteps = ((stepDiff % edo) + edo) % edo;
+      const cents = (normSteps * 1200) / edo;
+
+      let best = JI_LIBRARY[0];
+      let bestErr = Infinity;
+
+      for (const item of JI_LIBRARY) {
+        if (item.limit > primeLimit && item.limit > 5) continue;
+        const targetCents = 1200 * Math.log2(item.ratio);
+        const err = cents - targetCents;
+        if (Math.abs(err) < Math.abs(bestErr)) {
+          best = item;
+          bestErr = err;
+        }
+      }
+
+      const octSuffix = octaves > 0 ? `+${octaves}oct` : octaves < 0 ? `${octaves}oct` : '';
+      return {
+        label: best.label + octSuffix,
+        ratio: best.ratio * Math.pow(2, octaves),
+        errorCents: bestErr,
+        vec: best.vec,
+      };
+    }
+
+    function getTemperamentDiagnostics(edo) {
+      const g3 = Math.round(edo * Math.log2(3 / 2));
+      const g5 = Math.round(edo * Math.log2(5 / 4));
+      const gcdFifth = gcd(edo, g3);
+      const cycleLen = edo / gcdFifth;
+      const numCycles = gcdFifth;
+      const syntonicSteps = 4 * g3 - 2 * edo - g5;
+      const pythSteps = 12 * g3 - 7 * edo;
+      const fifthErrCents = (g3 * 1200) / edo - 1200 * Math.log2(3 / 2);
+      return { g3, g5, gcdFifth, cycleLen, numCycles, syntonicSteps, pythSteps, fifthErrCents };
+    }
+
+    // Plomp-Levelt critical-bandwidth roughness between two frequencies
+    function computePlompLeveltRoughness(f1, f2, a1 = 1, a2 = 1) {
+      const fLow = Math.min(f1, f2);
+      const fHigh = Math.max(f1, f2);
+      const df = fHigh - fLow;
+      if (df < 0.25) return 0;
+      const cbw = 24.7 * (4.37 * (fLow / 1000) + 1);
+      const x = df / cbw;
+      const roughness = Math.pow(x / 0.25, 1.5) * Math.exp(1.5 * (1 - x / 0.25));
+      return Math.min(a1, a2) * Math.max(0, roughness);
+    }
+
+    // ---------------------------------------------------------------------------
+    // 2. PSYCHOACOUSTIC & HARMOLODIC CHORD ANALYZER
+    // ---------------------------------------------------------------------------
+    function analyzeChord(steps, prevChord = null, prevPrimeVec = [0, 0, 0], prevCommaLedger = 0, droneCount = 0) {
+      const sorted = [...steps].sort((a, b) => a - b);
+      const prevVoices = prevChord ? prevChord.voices : [];
+
+      const voices = sorted.map((step, idx) => {
+        const freq = stepToFreq(step);
+        const pitchClass = ((step % state.edo) + state.edo) % state.edo;
+        const ji = getNearestJI(step - sorted[0]);
+        const prevStep = prevVoices[idx] ? prevVoices[idx].step : step;
+        const isDrone = idx < droneCount;
+        return {
+          step,
+          pitchClass,
+          freq,
+          isDrone,
+          stepDelta: step - prevStep,
+          jiLabel: idx === 0 ? '1:1 (Anchor)' : ji.label,
+          jiError: idx === 0 ? 0 : ji.errorCents,
+          jiVec: ji.vec,
+        };
+      });
+
+      const pairs = [];
+      const combinationCandidates = [];
+      let totalPartialRoughness = 0;
+      let bestRhythmBeat = null;
+      const targetBeat = getTargetBeatHz();
+
+      for (let i = 0; i < voices.length; i++) {
+        for (let j = i + 1; j < voices.length; j++) {
+          const v1 = voices[i];
+          const v2 = voices[j];
+          const df = Math.abs(v2.freq - v1.freq);
+          const ji = getNearestJI(v2.step - v1.step);
+
+          let pairRoughness = 0;
+          for (const p1 of state.partials) {
+            for (const p2 of state.partials) {
+              pairRoughness += computePlompLeveltRoughness(
+                v1.freq * p1.ratio,
+                v2.freq * p2.ratio,
+                p1.amp,
+                p2.amp
+              );
+            }
+          }
+          totalPartialRoughness += pairRoughness;
+
+          let regime = 'clean';
+          let diffPC = null;
+          let cubicInfo = null;
+
+          if (df > 0.25 && df <= 12.0) {
+            regime = 'rhythm';
+            if (
+              !bestRhythmBeat ||
+              Math.abs(df - targetBeat) < Math.abs(bestRhythmBeat - targetBeat)
+            ) {
+              bestRhythmBeat = df;
+            }
+          } else if (pairRoughness > 0.38) {
+            regime = 'roughness';
+          }
+
+          if (df >= 35.0) {
+            const exactDiffStep = freqToExactStep(df);
+            const roundDiffStep = Math.round(exactDiffStep);
+            diffPC = ((roundDiffStep % state.edo) + state.edo) % state.edo;
+            const errCents = ((exactDiffStep - roundDiffStep) * 1200) / state.edo;
+            if (regime === 'clean' && Math.abs(errCents) < 28) {
+              regime = 'combination';
+            }
+            combinationCandidates.push({
+              type: 'f₂−f₁',
+              freq: df,
+              pc: diffPC,
+              errorCents: errCents,
+              strength: Math.max(0.15, 1 - Math.abs(errCents) / 35),
+            });
+          }
+
+          const cubicFreq = 2 * v1.freq - v2.freq;
+          if (cubicFreq >= 35.0) {
+            const exactCStep = freqToExactStep(cubicFreq);
+            const roundCStep = Math.round(exactCStep);
+            const cPC = ((roundCStep % state.edo) + state.edo) % state.edo;
+            const cErr = ((exactCStep - roundCStep) * 1200) / state.edo;
+            cubicInfo = { freq: cubicFreq, pc: cPC, errorCents: cErr };
+            combinationCandidates.push({
+              type: '2f₁−f₂',
+              freq: cubicFreq,
+              pc: cPC,
+              errorCents: cErr,
+              strength: Math.max(0.1, 0.72 * (1 - Math.abs(cErr) / 35)),
+            });
+          }
+
+          pairs.push({
+            v1: i,
+            v2: j,
+            df,
+            jiLabel: ji.label,
+            pairRoughness,
+            regime,
+            diffPC,
+            cubicInfo,
+          });
+        }
+      }
+
+      // Multi-Root Constellation Inference
+      const candidatePCs = new Map();
+      const addRootEvidence = (pc, pts, ctPts = 0) => {
+        const norm = ((pc % state.edo) + state.edo) % state.edo;
+        const cur = candidatePCs.get(norm) || { pc: norm, score: 0, ctSupport: 0 };
+        cur.score += pts;
+        cur.ctSupport += ctPts;
+        candidatePCs.set(norm, cur);
+      };
+
+      voices.forEach((v, idx) => {
+        addRootEvidence(v.pitchClass, idx === 0 ? 1.35 : 0.65, 0);
+        const fifthStep = Math.round(state.edo * Math.log2(3 / 2));
+        addRootEvidence(v.pitchClass - fifthStep, 0.48, 0);
+      });
+
+      combinationCandidates.forEach(ct => {
+        addRootEvidence(ct.pc, ct.strength * 0.95, ct.strength);
+      });
+
+      if (prevChord) {
+        addRootEvidence(prevChord.effRootPC, 0.35, 0);
+      }
+
+      const rankedRoots = [...candidatePCs.values()].sort((a, b) => b.score - a.score);
+      const topScore = rankedRoots[0] ? rankedRoots[0].score : 1;
+      const rootConstellation = rankedRoots.slice(0, 3).map((r, idx) => {
+        let rootStep = r.pc;
+        while (stepToFreq(rootStep) > voices[0].freq * 1.02) {
+          rootStep -= state.edo;
+        }
+        return {
+          pc: r.pc,
+          step: rootStep,
+          freq: stepToFreq(rootStep),
+          weight: Math.min(1, r.score / Math.max(0.01, topScore)),
+          ctSupport: r.ctSupport,
+          isPrimary: idx === 0,
+        };
+      });
+
+      const primaryRoot = rootConstellation[0] || {
+        pc: voices[0].pitchClass,
+        step: voices[0].step,
+        freq: voices[0].freq,
+        weight: 1,
+        ctSupport: 0,
+        isPrimary: true,
+      };
+
+      const secondWeight = rootConstellation[1] ? rootConstellation[1].weight : 0;
+      const ambiguity = Math.min(1, secondWeight * 0.95);
+
+      // Prime vector & JI comma ledger accumulation
+      const avgVec = [0, 0, 0];
+      let stepCommaDelta = 0;
+      voices.slice(1).forEach(v => {
+        avgVec[0] += v.jiVec[0];
+        avgVec[1] += v.jiVec[1];
+        avgVec[2] += v.jiVec[2];
+        stepCommaDelta += v.jiError;
+      });
+      const denom = Math.max(1, voices.length - 1);
+      const primeVec = [
+        prevPrimeVec[0] + avgVec[0] / denom,
+        prevPrimeVec[1] + avgVec[1] / denom,
+        prevPrimeVec[2] + avgVec[2] / denom,
+      ];
+      const commaLedger = prevCommaLedger + stepCommaDelta / denom;
+
+      const primaryBeatHz =
+        bestRhythmBeat !== null
+          ? bestRhythmBeat
+          : pairs.length > 0
+            ? Math.min(...pairs.map(p => p.df))
+            : targetBeat;
+
+      // Elastic breath duration driven by beat period & openness
+      const baseBeatSec = 60 / state.bpm;
+      const meterBeats = parseInt(state.meter.split('/')[0], 10) || 4;
+      let durationSec = baseBeatSec * (meterBeats * 0.5);
+      if (state.elasticTiming) {
+        const beatPeriod = primaryBeatHz > 0.3 && primaryBeatHz <= 8 ? 1 / primaryBeatHz : 1.0;
+        const tensionFactor = Math.max(0.65, Math.min(1.75, 1.35 - totalPartialRoughness * 0.22));
+        durationSec = Math.max(1.1, Math.min(4.8, durationSec * 0.65 + beatPeriod * 0.55 * tensionFactor));
+      }
+
+      const centroidStep = voices.reduce((acc, v) => acc + v.step, 0) / voices.length;
+      const coords = {
+        x: Math.max(-6, Math.min(6, (primeVec[0] + primeVec[2] * 1.2) * 0.85)),
+        y: Math.max(-4.5, Math.min(4.5, ((centroidStep - state.edo * 0.6) / state.edo) * 3.8)),
+        z: Math.max(-6, Math.min(6, primeVec[1] * 1.1 + commaLedger * 0.035)),
+      };
+
+      return {
+        steps: sorted,
+        voices,
+        pairs,
+        combinationCandidates,
+        totalPartialRoughness,
+        primaryBeatHz,
+        durationSec,
+        effRootPC: primaryRoot.pc,
+        effRootStep: primaryRoot.step,
+        effRootFreq: primaryRoot.freq,
+        rootConstellation,
+        ambiguity,
+        primeVec,
+        commaLedger,
+        coords,
+        score: 80,
+        rationale: '',
+        templateName: 'Sonority',
+      };
+    }
+
+    function buildFreeHarmolodicCandidates(prev, edo, primeLimit, generators) {
+      const droneCount = state.droneMode === 'fifth' ? Math.min(2, prev.steps.length - 1)
+        : state.droneMode === 'bass' ? 1
+        : 0;
+      const lockedDrones = prev.steps.slice(0, droneCount);
+      const movingVoices = prev.steps.slice(droneCount);
+      const genSteps = generators.map(g => g.step);
+      const candidates = [];
+
+      const motionRules = [
+        { name: 'Contrary Prime', deltas: [-2, 3, -1, 2] },
+        { name: 'Oblique Septimal', deltas: [0, genSteps[2] || 5, -2, 1] },
+        { name: 'Harmolodic Parallel', deltas: [genSteps[0] || 7, genSteps[0] || 7, genSteps[1] || 4, genSteps[0] || 7] },
+        { name: 'Modal Step Orbit', deltas: [1, -1, 2, -2] },
+        { name: 'Sub-Fifth Drift', deltas: [-(genSteps[0] || 7) + edo, 1, -1, 2] },
+        { name: 'Neutral 11-Limit', deltas: [2, genSteps[3] || 14, -3, 1] },
+        { name: 'Open Fourths', deltas: [-1, edo - (genSteps[0] || 7), 2, -1] },
+        { name: 'Microtonal Inflection', deltas: [1, 0, -1, 1] },
+      ];
+
+      motionRules.forEach((rule, rIdx) => {
+        for (let variant = -1; variant <= 1; variant++) {
+          const nextMoving = movingVoices.map((st, vIdx) => {
+            const d = rule.deltas[(vIdx + rIdx) % rule.deltas.length] + variant;
+            let nextSt = st + d;
+            while (nextSt < (lockedDrones[lockedDrones.length - 1] || 0) + 1) nextSt += edo;
+            while (nextSt > edo * 2.1) nextSt -= edo;
+            return nextSt;
+          });
+          const merged = [...new Set([...lockedDrones, ...nextMoving])].sort((a, b) => a - b);
+          if (merged.length >= 2) {
+            candidates.push({
+              steps: merged,
+              templateName: `${rule.name} (${state.trajectoryStyle})`,
+            });
+          }
+        }
+      });
+
+      return candidates;
+    }
+
+    function buildVoicingCandidates(targetRoot, edo, primeLimit) {
+      const s = (ratio) => Math.round(edo * Math.log2(ratio));
+      const templates = [
+        { name: 'Just Major Triad', offsets: [0, s(5 / 4), s(3 / 2)] },
+        { name: 'Just Minor Triad', offsets: [0, s(6 / 5), s(3 / 2)] },
+        { name: 'Harmonic Seventh', offsets: [0, s(5 / 4), s(3 / 2), s(7 / 4)] },
+        { name: 'Septimal Subminor', offsets: [0, s(7 / 6), s(3 / 2), s(7 / 4)] },
+        { name: 'Open Fifth + Ninth', offsets: [0, s(3 / 2), edo + s(9 / 8)] },
+      ];
+      if (primeLimit >= 11) {
+        templates.push({ name: 'Undecimal Neutral', offsets: [0, s(11 / 9), s(3 / 2), s(11 / 8)] });
+      }
+
+      const droneCount = state.droneMode === 'fifth' ? 2 : state.droneMode === 'bass' ? 1 : 0;
+      const lockedDrones = state.seedSteps.slice(0, droneCount);
+
+      return templates.map(tpl => {
+        let base = targetRoot;
+        while (base < 0) base += edo;
+        while (base > edo) base -= edo;
+        const voiced = tpl.offsets.map(off => base + off);
+        const merged = [...new Set([...lockedDrones, ...voiced])].sort((a, b) => a - b);
+        return { steps: merged, templateName: tpl.name };
+      });
+    }
+
+    function scoreTransition(prev, curr, candMeta, stepIdx, totalSteps, generators) {
+      const w = state.weights;
+      const reasons = [];
+
+      // 1. Prime-limit consonance
+      const avgJIErr = curr.voices.slice(1).reduce((s, v) => s + Math.abs(v.jiError), 0) / Math.max(1, curr.voices.length - 1);
+      const primeScore = Math.max(-15, 22 - avgJIErr * 0.95) * w.prime;
+      if (avgJIErr < 10) reasons.push(`Low JI error (${avgJIErr.toFixed(1)}¢)`);
+
+      // 2. Multi-root constellation vs single root clarity
+      const rootScore = state.harmonicArchitecture === 'harmolodic'
+        ? (curr.ambiguity * 24 + (curr.rootConstellation.length - 1) * 4) * w.phantom
+        : ((1 - curr.ambiguity) * 20 + (curr.rootConstellation[0]?.ctSupport || 0) * 6) * w.phantom;
+      if (state.harmonicArchitecture === 'harmolodic' && curr.ambiguity > 0.5) {
+        reasons.push(`Polymodal constellation (${curr.rootConstellation.length} centers)`);
+      }
+
+      // 3. Beat-period coupling
+      const targetBeat = getTargetBeatHz();
+      const beatDiff = Math.abs(curr.primaryBeatHz - targetBeat);
+      const rhythmScore = Math.max(-10, 18 - beatDiff * 3.2) * w.rhythm;
+      if (beatDiff < 1.2) reasons.push(`Beat-locked at ${curr.primaryBeatHz.toFixed(1)}Hz`);
+
+      // 4. Voice trajectory motion
+      const totalStepMove = curr.voices.reduce((s, v) => s + Math.abs(v.stepDelta), 0);
+      const voiceScore = state.harmonicArchitecture === 'harmolodic'
+        ? (totalStepMove >= 2 && totalStepMove <= state.edo ? 16 : 6) * w.voice
+        : Math.max(-12, 18 - totalStepMove * 1.4) * w.voice;
+
+      // 5. Roughness penalty
+      const roughPenalty = curr.totalPartialRoughness * 14 * w.rough;
+      if (curr.totalPartialRoughness < 0.45) reasons.push('Low CB roughness');
+
+      // 6. Comma closure or open spiral
+      let commaAdjust = 0;
+      if (state.commaMode === 'lock' && stepIdx === totalSteps - 1) {
+        commaAdjust = -Math.abs(curr.commaLedger) * 0.35;
+      }
+
+      const rawScore = primeScore + rootScore + rhythmScore + voiceScore - roughPenalty + commaAdjust;
+      if (reasons.length === 0) reasons.push(`${generators[0]?.label || 'Prime'} trajectory shift`);
+
+      return {
+        totalScore: Math.max(10, Math.min(99.9, 54 + rawScore)),
+        rationale: reasons.join(' • ') + '.',
+        templateName: candMeta.templateName,
+      };
+    }
+
+    // ---------------------------------------------------------------------------
+    // 2B. RBF SUPPORT VECTOR MACHINE (SMO) FOR SONORITY GROUPING & GROOVE CHOICE
+    // ---------------------------------------------------------------------------
+    const SVM_CLASSES = [
+      { id: 0, key: 'breath', label: 'Breath Pulse', color: 'emerald' },
+      { id: 1, key: 'polymodal', label: 'Polymodal Field', color: 'amber' },
+      { id: 2, key: 'beat_sync', label: 'Beat-Locked', color: 'cyan' },
+      { id: 3, key: 'ct_root', label: 'CT-Rooted', color: 'fuchsia' },
+    ];
+
+    function extractSonorityFeatures(analysis) {
+      const targetBeat = Math.max(0.25, getTargetBeatHz());
+      const beatNorm = Math.min(1, (analysis.primaryBeatHz || 0) / 12.0);
+      const roughNorm = Math.min(1, (analysis.totalPartialRoughness || 0) / 3.0);
+      const multiRoot = Math.min(1, analysis.ambiguity || 0);
+      const ctSupport = Math.min(1, (analysis.rootConstellation || []).reduce((acc, r) => acc + (r.ctSupport || 0), 0) / 2.2);
+      const beatLock = Math.max(0, 1 - Math.abs((analysis.primaryBeatHz || 0) - targetBeat) / targetBeat);
+      const avgStepNorm = Math.max(0, Math.min(1, (analysis.voices.reduce((s, v) => s + v.step, 0) / Math.max(1, analysis.voices.length)) / (state.edo * 1.5)));
+      return [beatNorm, roughNorm, multiRoot, ctSupport, beatLock, avgStepNorm];
+    }
+
+    function rbfKernel(a, b, gamma = 2.4) {
+      let distSq = 0;
+      for (let i = 0; i < a.length; i++) {
+        const d = a[i] - b[i];
+        distSq += d * d;
+      }
+      return Math.exp(-gamma * distSq);
+    }
+
+    /**
+     * Trains a binary RBF SVM (1-vs-rest simplified SMO) on acoustic archetypes
+     * and classifies candidate sonorities into SVM groups.
+     */
+    function classifySonoritiesWithSVM(candidatesWithAnalysis) {
+      const archetypes = [
+        { yClass: 0, x: [0.18, 0.08, 0.35, 0.20, 0.30, 0.35] }, // Breath Pulse
+        { yClass: 1, x: [0.42, 0.25, 0.92, 0.45, 0.40, 0.55] }, // Polymodal Field
+        { yClass: 2, x: [0.50, 0.18, 0.40, 0.25, 0.95, 0.50] }, // Beat-Locked
+        { yClass: 3, x: [0.30, 0.15, 0.50, 0.95, 0.35, 0.45] }, // CT-Rooted
+      ];
+
+      const models = SVM_CLASSES.map(cls => {
+        const ys = archetypes.map(a => (a.yClass === cls.id ? 1 : -1));
+        const n = archetypes.length;
+        const alphas = new Array(n).fill(0);
+        let b = 0;
+        const C = 1.5;
+        const lr = 0.18;
+
+        for (let iter = 0; iter < 65; iter++) {
+          for (let i = 0; i < n; i++) {
+            let fx = b;
+            for (let j = 0; j < n; j++) {
+              fx += alphas[j] * ys[j] * rbfKernel(archetypes[j].x, archetypes[i].x);
+            }
+            const err = fx - ys[i];
+            if ((ys[i] * err < -0.05 && alphas[i] < C) || (ys[i] * err > 0.05 && alphas[i] > 0)) {
+              const oldAlpha = alphas[i];
+              alphas[i] = Math.max(0, Math.min(C, alphas[i] - lr * err * ys[i]));
+              b -= lr * err;
+              void oldAlpha;
+            }
+          }
+        }
+        return { cls, alphas, ys, b };
+      });
+
+      const clusters = { 0: [], 1: [], 2: [], 3: [] };
+
+      candidatesWithAnalysis.forEach(item => {
+        const feat = extractSonorityFeatures(item.analysis);
+        let bestClass = 1;
+        let bestMargin = -Infinity;
+
+        models.forEach(m => {
+          let margin = m.b;
+          for (let i = 0; i < archetypes.length; i++) {
+            margin += m.alphas[i] * m.ys[i] * rbfKernel(archetypes[i].x, feat);
+          }
+          if (margin > bestMargin) {
+            bestMargin = margin;
+            bestClass = m.cls.id;
+          }
+        });
+
+        item.analysis.svmClass = bestClass;
+        item.analysis.svmMargin = bestMargin;
+        clusters[bestClass].push(item);
+      });
+
+      state.svmClusters = clusters;
+      renderSVMClusterChips();
+      renderSVMCandidateList();
+      return clusters;
+    }
+
+    function getGrooveClassSequence(length, groovePreset) {
+      const patterns = {
+        polymodal_pivot: [1, 3, 1, 0, 1, 2, 3, 1],
+        breath_float: [0, 0, 1, 0, 3, 0, 1, 0],
+        beat_drive: [2, 2, 1, 2, 3, 2, 1, 2],
+        ct_anchor: [3, 1, 3, 0, 3, 2, 3, 1],
+      };
+      const pat = patterns[groovePreset] || patterns.polymodal_pivot;
+      return Array.from({ length }, (_, i) => pat[i % pat.length]);
+    }
+
+    function renderSVMClusterChips() {
+      const container = document.getElementById('svm-cluster-chips');
+      if (!container) return;
+      container.innerHTML = SVM_CLASSES.map(cls => {
+        const count = (state.svmClusters[cls.id] || []).length;
+        const isSelected = state.selectedSVMClass === cls.id;
+        return `
+          <button data-svm-cls="${cls.id}" title="Inspect & pick chords grouped into ${cls.label}" class="svm-tab-btn px-2 py-1 rounded-md text-[10px] font-mono text-left flex items-center justify-between transition ${
+            isSelected
+              ? 'bg-cyan-500/25 border border-cyan-400 text-cyan-100 font-semibold'
+              : 'bg-slate-900 hover:bg-slate-800 border border-borderline text-slate-300'
+          }">
+            <span class="truncate">${cls.label}</span>
+            <span class="text-cyan-300 ml-1">${count}</span>
+          </button>
+        `;
+      }).join('');
+
+      container.querySelectorAll('.svm-tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.selectedSVMClass = parseInt(btn.dataset.svmCls, 10);
+          renderSVMClusterChips();
+          renderSVMCandidateList();
+        });
+      });
+    }
+
+    function renderSVMCandidateList() {
+      const listEl = document.getElementById('svm-candidate-list');
+      if (!listEl) return;
+      const pool = [...(state.svmClusters[state.selectedSVMClass] || [])]
+        .sort((a, b) => (b.analysis.svmMargin || 0) - (a.analysis.svmMargin || 0))
+        .slice(0, 10);
+
+      if (pool.length === 0) {
+        listEl.innerHTML = `<div class="text-[10px] font-mono text-slate-500 p-1.5 text-center">No sonorities in this SVM cluster for current seed.</div>`;
+        return;
+      }
+
+      listEl.innerHTML = pool.map((item, idx) => {
+        const a = item.analysis;
+        const roots = (a.rootConstellation || []).map(r => r.pc).join('/');
+        return `
+          <div class="flex items-center justify-between gap-1.5 px-2 py-1 rounded bg-slate-900/90 hover:bg-slate-800 border border-borderline/70 text-[10px] font-mono">
+            <button data-aud-idx="${idx}" class="svm-aud-btn text-left flex-1 truncate text-slate-200 hover:text-cyan-200" title="Audition sonority">
+              [${a.steps.join(',')}] <span class="text-emerald-400">Δ${a.primaryBeatHz.toFixed(1)}Hz</span> <span class="text-amber-300">R:${roots}</span>
+            </button>
+            <button data-add-idx="${idx}" class="svm-add-btn px-1.5 py-0.5 rounded bg-cyan-500/20 hover:bg-cyan-500/35 border border-cyan-400/50 text-cyan-200 font-semibold shrink-0" title="Add to progression">
+              + Add
+            </button>
+          </div>
+        `;
+      }).join('');
+
+      listEl.querySelectorAll('.svm-aud-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const item = pool[parseInt(btn.dataset.audIdx, 10)];
+          if (item) playChordSound(item.analysis);
+        });
+      });
+
+      listEl.querySelectorAll('.svm-add-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const item = pool[parseInt(btn.dataset.addIdx, 10)];
+          if (item) appendSpecificSVMSonority(item, state.selectedSVMClass);
+        });
+      });
+    }
+
+    function appendSpecificSVMSonority(chosen, clsId) {
+      const prev = state.progression[state.progression.length - 1] || null;
+      const droneCount = state.droneMode === 'fifth' ? 2 : state.droneMode === 'bass' ? 1 : 0;
+      const fresh = analyzeChord(
+        chosen.analysis.steps,
+        prev,
+        prev ? prev.primeVec : [0, 0, 0],
+        prev ? prev.commaLedger : 0,
+        droneCount
+      );
+      fresh.score = chosen.analysis.score;
+      fresh.svmClass = clsId;
+      fresh.templateName = `SVM [${SVM_CLASSES[clsId].label}]`;
+      fresh.rationale = `Hand-picked from RBF SVM "${SVM_CLASSES[clsId].label}" cluster (margin ${(chosen.analysis.svmMargin || 0).toFixed(2)}). ${chosen.analysis.rationale}`;
+
+      state.progression.push(fresh);
+      renderTemperamentDiagnostics();
+      renderProgressionTimeline();
+      selectProgressionChord(state.progression.length - 1, true);
+      rebuild3DLattice();
+      showToast(`Added [${fresh.steps.join(', ')}] from ${SVM_CLASSES[clsId].label}`);
+    }
+
+    /**
+     * Multi-step Beam Search + RBF SVM Sonority Grouping & Groove Selection
+     */
+    function generateProgression() {
+      const generators = getNativeGenerators(state.edo, state.primeLimit);
+      const seedSorted = [...state.seedSteps].sort((a, b) => a - b);
+      if (seedSorted.length < 2) {
+        seedSorted.push((seedSorted[0] || 0) + Math.round(state.edo * Math.log2(3 / 2)));
+      }
+
+      const droneCount = state.droneMode === 'fifth' ? Math.min(2, seedSorted.length - 1)
+        : state.droneMode === 'bass' ? 1
+        : 0;
+
+      const firstChord = analyzeChord(seedSorted, null, [0, 0, 0], 0, droneCount);
+      firstChord.score = 96.5;
+      firstChord.svmClass = 1;
+      firstChord.templateName = droneCount > 0 ? `Seed + ${droneCount}-Voice Drone` : 'Free Seed Constellation';
+      const initialRoots = firstChord.rootConstellation.map(r => `Step ${r.pc}`).join(' & ');
+      firstChord.rationale = `Initial ${seedSorted.length}-line seed in ${state.edo}-EDO (${state.harmonicArchitecture === 'harmolodic' ? 'Free Harmolodic' : 'Root-Centric'}). Active root field: [${initialRoots}], Δf = ${firstChord.primaryBeatHz.toFixed(2)} Hz.`;
+
+      const rootOffsets = new Set([0, 1, -1, 2, -2]);
+      generators.forEach(g => {
+        rootOffsets.add(g.step);
+        rootOffsets.add(-g.step);
+        rootOffsets.add(g.step - state.edo);
+      });
+
+      const groovePlan = getGrooveClassSequence(state.progLength, state.groovePreset);
+      const BEAM_WIDTH = 6;
+      let beam = [{ path: [firstChord], cumScore: firstChord.score }];
+
+      for (let stepIdx = 1; stepIdx < state.progLength; stepIdx++) {
+        const nextBeam = [];
+        const desiredSVMClass = groovePlan[stepIdx];
+
+        for (const stateNode of beam) {
+          const prev = stateNode.path[stateNode.path.length - 1];
+
+          let candidatePool = [];
+          if (state.harmonicArchitecture === 'harmolodic') {
+            candidatePool = buildFreeHarmolodicCandidates(prev, state.edo, state.primeLimit, generators);
+          } else {
+            const dynamicOffsets = new Set(rootOffsets);
+            if (stepIdx === state.progLength - 1 && state.commaMode === 'lock') {
+              dynamicOffsets.add(firstChord.effRootStep - prev.effRootStep);
+            }
+            dynamicOffsets.forEach(offset => {
+              const targetRoot = prev.effRootStep + offset;
+              candidatePool.push(...buildVoicingCandidates(targetRoot, state.edo, state.primeLimit));
+            });
+          }
+
+          const analyzedPool = candidatePool.map(cand => {
+            const analysis = analyzeChord(cand.steps, prev, prev.primeVec, prev.commaLedger, droneCount);
+            const evaluation = scoreTransition(prev, analysis, cand, stepIdx, state.progLength, generators);
+            analysis.score = evaluation.totalScore;
+            analysis.rationale = evaluation.rationale;
+            analysis.templateName = evaluation.templateName;
+            return { cand, analysis };
+          });
+
+          const clusters = classifySonoritiesWithSVM(analyzedPool);
+
+          for (const item of analyzedPool) {
+            const { analysis } = item;
+            const matchesGrooveCluster = analysis.svmClass === desiredSVMClass;
+            const grooveBonus = matchesGrooveCluster ? 9.5 : 0;
+            const jitter = (Math.random() - 0.5) * 2.4;
+            const clsLabel = SVM_CLASSES[analysis.svmClass]?.label || 'Group';
+            analysis.score = Math.min(99.9, analysis.score + (matchesGrooveCluster ? 3.5 : 0));
+            analysis.rationale = `[SVM: ${clsLabel}${matchesGrooveCluster ? ' ✓ Groove' : ''}] ${analysis.rationale}`;
+
+            nextBeam.push({
+              path: [...stateNode.path, analysis],
+              cumScore: stateNode.cumScore + analysis.score + grooveBonus + jitter,
+            });
+          }
+          void clusters;
+        }
+
+        nextBeam.sort((a, b) => b.cumScore - a.cumScore);
+        const seen = new Set();
+        beam = [];
+        for (const cand of nextBeam) {
+          const sig = cand.path[cand.path.length - 1].steps.join(',');
+          if (!seen.has(sig)) {
+            seen.add(sig);
+            beam.push(cand);
+            if (beam.length >= BEAM_WIDTH) break;
+          }
+        }
+      }
+
+      const prog = beam[0] ? beam[0].path : [firstChord];
+      state.progression = prog;
+      state.activeIndex = 0;
+      renderTemperamentDiagnostics();
+      renderProgressionTimeline();
+      selectProgressionChord(0, state.isPlaying);
+      rebuild3DLattice();
+      showToast(`SVM-grouped ${prog.length}-event "${state.groovePreset}" trajectory`);
+    }
+
+    // ---------------------------------------------------------------------------
+    // 3. REAL-TIME WEB AUDIO PARTIAL-SPECTRUM SYNTHESIZER
+    // ---------------------------------------------------------------------------
+    let audioCtx = null;
+    let masterGain = null;
+    let activeOscNodes = [];
+    let playTimer = null;
+
+    function initAudio() {
+      if (!audioCtx) {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new AudioContext();
+        masterGain = audioCtx.createGain();
+        masterGain.gain.value = 0.28;
+
+        const filter = audioCtx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.value = 2400;
+        filter.Q.value = 0.7;
+
+        masterGain.connect(filter);
+        filter.connect(audioCtx.destination);
+      }
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+    }
+
+    function stopCurrentVoices() {
+      if (!audioCtx) return;
+      const now = audioCtx.currentTime;
+      activeOscNodes.forEach(({ osc, gain }) => {
+        try {
+          gain.gain.cancelScheduledValues(now);
+          gain.gain.setTargetAtTime(0.0001, now, 0.04);
+          osc.stop(now + 0.18);
+        } catch (e) {}
+      });
+      activeOscNodes = [];
+    }
+
+    function playChordSound(chord, overrideDur = null) {
+      initAudio();
+      stopCurrentVoices();
+
+      const durationSec = overrideDur || chord.durationSec || 2.2;
+      const now = audioCtx.currentTime;
+      const totalPartialWeight = state.partials.reduce((a, p) => a + p.amp, 0) || 1;
+      const voiceGainScale = 0.58 / (Math.max(2, chord.voices.length) * totalPartialWeight);
+
+      chord.voices.forEach((v) => {
+        state.partials.forEach((p, pIdx) => {
+          const partialFreq = v.freq * p.ratio;
+          if (partialFreq > 12000) return;
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(partialFreq, now);
+
+          const amp = voiceGainScale * p.amp * (v.isDrone ? 1.15 : 1.0);
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.linearRampToValueAtTime(amp, now + 0.05 + pIdx * 0.008);
+          gain.gain.setTargetAtTime(amp * 0.72, now + 0.25, 0.45);
+          if (!state.isPlaying) {
+            gain.gain.setTargetAtTime(0.0001, now + durationSec - 0.3, 0.15);
+          }
+
+          osc.connect(gain);
+          gain.connect(masterGain);
+          osc.start(now);
+          if (!state.isPlaying) {
+            osc.stop(now + durationSec + 0.2);
+          }
+          activeOscNodes.push({ osc, gain });
+        });
+      });
+
+      // Reinforce primary & secondary constellation roots when Constellation Sub is toggled ON
+      if (state.auditionPhantom && chord.rootConstellation) {
+        chord.rootConstellation.forEach((rc) => {
+          if (rc.freq <= 32) return;
+          const subOsc = audioCtx.createOscillator();
+          const subGain = audioCtx.createGain();
+          subOsc.type = 'sine';
+          subOsc.frequency.setValueAtTime(rc.freq, now);
+          const subAmp = (rc.isPrimary ? 0.16 : 0.10) * rc.weight;
+          subGain.gain.setValueAtTime(0.0001, now);
+          subGain.gain.linearRampToValueAtTime(subAmp, now + 0.1);
+          if (!state.isPlaying) {
+            subGain.gain.setTargetAtTime(0.0001, now + durationSec - 0.3, 0.15);
+          }
+          subOsc.connect(subGain);
+          subGain.connect(masterGain);
+          subOsc.start(now);
+          if (!state.isPlaying) {
+            subOsc.stop(now + durationSec + 0.2);
+          }
+          activeOscNodes.push({ osc: subOsc, gain: subGain });
+        });
+      }
+    }
+
+    function startPlayback() {
+      initAudio();
+      state.isPlaying = true;
+      updatePlayButtonUI();
+      scheduleNextStep();
+    }
+
+    function stopPlayback() {
+      state.isPlaying = false;
+      clearTimeout(playTimer);
+      stopCurrentVoices();
+      updatePlayButtonUI();
+    }
+
+    function scheduleNextStep() {
+      if (!state.isPlaying) return;
+      const chord = state.progression[state.activeIndex];
+      const stepDurationMs = (chord.durationSec || 2.0) * 1000;
+
+      selectProgressionChord(state.activeIndex, true);
+
+      playTimer = setTimeout(() => {
+        if (!state.isPlaying) return;
+        let nextIdx = state.activeIndex + 1;
+        if (nextIdx >= state.progression.length) {
+          if (state.loop) {
+            nextIdx = 0;
+          } else {
+            stopPlayback();
+            return;
+          }
+        }
+        state.activeIndex = nextIdx;
+        scheduleNextStep();
+      }, stepDurationMs);
+    }
+
+    function updatePlayButtonUI() {
+      const iconPlay = document.getElementById('icon-play');
+      const iconPause = document.getElementById('icon-pause');
+      const textPlay = document.getElementById('text-play');
+      if (state.isPlaying) {
+        iconPlay.classList.add('hidden');
+        iconPause.classList.remove('hidden');
+        textPlay.textContent = 'Pause';
+      } else {
+        iconPlay.classList.remove('hidden');
+        iconPause.classList.add('hidden');
+        textPlay.textContent = 'Play';
+      }
+    }
+
+    // ---------------------------------------------------------------------------
+    // 4. BEAT ENVELOPE OSCILLOSCOPE RENDERER
+    // ---------------------------------------------------------------------------
+    const oscCanvas = document.getElementById('beat-oscilloscope');
+    const oscCtx = oscCanvas.getContext('2d');
+
+    function drawBeatOscilloscope(timeSec) {
+      const dpr = window.devicePixelRatio || 1;
+      const rect = oscCanvas.getBoundingClientRect();
+      if (oscCanvas.width !== Math.floor(rect.width * dpr) || oscCanvas.height !== Math.floor(rect.height * dpr)) {
+        oscCanvas.width = Math.floor(rect.width * dpr);
+        oscCanvas.height = Math.floor(rect.height * dpr);
+      }
+      const w = oscCanvas.width;
+      const h = oscCanvas.height;
+      oscCtx.clearRect(0, 0, w, h);
+
+      oscCtx.strokeStyle = 'rgba(51, 65, 85, 0.5)';
+      oscCtx.lineWidth = 1;
+      oscCtx.beginPath();
+      oscCtx.moveTo(0, h / 2);
+      oscCtx.lineTo(w, h / 2);
+      oscCtx.stroke();
+
+      const chord = state.progression[state.activeIndex];
+      if (!chord || chord.voices.length === 0) return;
+
+      const windowSpanSec = 0.45;
+      const numVoices = chord.voices.length;
+
+      oscCtx.strokeStyle = state.harmonicArchitecture === 'harmolodic' ? '#fbbf24' : '#34d399';
+      oscCtx.lineWidth = 1.6 * dpr;
+      oscCtx.beginPath();
+
+      for (let px = 0; px < w; px++) {
+        const t = timeSec + (px / w) * windowSpanSec;
+        let sum = 0;
+        for (let i = 0; i < numVoices; i++) {
+          sum += Math.sin(2 * Math.PI * chord.voices[i].freq * t);
+        }
+        const norm = sum / numVoices;
+        const y = h / 2 - norm * (h * 0.42);
+        if (px === 0) oscCtx.moveTo(px, y);
+        else oscCtx.lineTo(px, y);
+      }
+      oscCtx.stroke();
+    }
+
+    // ---------------------------------------------------------------------------
+    // 5. THREE.JS 3D SPATIAL-TONAL LATTICE & MULTI-ROOT CONSTELLATION
+    // ---------------------------------------------------------------------------
+    const webglContainer = document.getElementById('webgl-container');
+    const labelsOverlay = document.getElementById('webgl-labels');
+
+    let scene, camera, renderer;
+    let latticeGroup, trajectoryGroup, activeChordGroup;
+    let dynamicLabels = [];
+    let pulsingNodes = [];
+
+    const camOrbit = {
+      theta: 0.68,
+      phi: 1.05,
+      radius: 13.5,
+      target: new THREE.Vector3(0, 0, 0),
+      isDragging: false,
+      prevX: 0,
+      prevY: 0,
+    };
+
+    function initThreeJS() {
+      scene = new THREE.Scene();
+      scene.fog = new THREE.FogExp2(0x07090e, 0.032);
+
+      const width = webglContainer.clientWidth || 800;
+      const height = webglContainer.clientHeight || 500;
+
+      camera = new THREE.PerspectiveCamera(48, width / height, 0.1, 150);
+      updateCameraPosition();
+
+      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+      renderer.setSize(width, height);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.setClearColor(0x07090e, 1);
+      webglContainer.insertBefore(renderer.domElement, webglContainer.firstChild);
+
+      const ambient = new THREE.AmbientLight(0x94a3b8, 0.85);
+      scene.add(ambient);
+
+      const ptLight1 = new THREE.PointLight(0x38bdf8, 1.8, 40);
+      ptLight1.position.set(8, 10, 8);
+      scene.add(ptLight1);
+
+      const ptLight2 = new THREE.PointLight(0xf59e0b, 1.5, 40);
+      ptLight2.position.set(-8, -6, -8);
+      scene.add(ptLight2);
+
+      buildAxesAndGrid();
+
+      latticeGroup = new THREE.Group();
+      trajectoryGroup = new THREE.Group();
+      activeChordGroup = new THREE.Group();
+      scene.add(latticeGroup);
+      scene.add(trajectoryGroup);
+      scene.add(activeChordGroup);
+
+      bindCameraControls();
+      window.addEventListener('resize', onWindowResize);
+    }
+
+    function buildAxesAndGrid() {
+      const gridHelper = new THREE.GridHelper(16, 16, 0x1e293b, 0x111827);
+      gridHelper.position.y = -4.2;
+      scene.add(gridHelper);
+
+      const makeAxis = (p1, p2, colorHex) => {
+        const geom = new THREE.BufferGeometry().setFromPoints([p1, p2]);
+        const mat = new THREE.LineBasicMaterial({ color: colorHex, transparent: true, opacity: 0.55 });
+        return new THREE.Line(geom, mat);
+      };
+
+      scene.add(makeAxis(new THREE.Vector3(-7, 0, 0), new THREE.Vector3(7, 0, 0), 0x22d3ee));
+      scene.add(makeAxis(new THREE.Vector3(0, -5, 0), new THREE.Vector3(0, 5, 0), 0xa78bfa));
+      scene.add(makeAxis(new THREE.Vector3(0, 0, -7), new THREE.Vector3(0, 0, 7), 0xfb7185));
+    }
+
+    function updateCameraPosition() {
+      const sinPhi = Math.sin(camOrbit.phi);
+      camera.position.x = camOrbit.target.x + camOrbit.radius * sinPhi * Math.sin(camOrbit.theta);
+      camera.position.y = camOrbit.target.y + camOrbit.radius * Math.cos(camOrbit.phi);
+      camera.position.z = camOrbit.target.z + camOrbit.radius * sinPhi * Math.cos(camOrbit.theta);
+      camera.lookAt(camOrbit.target);
+    }
+
+    function bindCameraControls() {
+      const dom = renderer.domElement;
+
+      dom.addEventListener('mousedown', (e) => {
+        camOrbit.isDragging = true;
+        camOrbit.prevX = e.clientX;
+        camOrbit.prevY = e.clientY;
+      });
+
+      window.addEventListener('mousemove', (e) => {
+        if (!camOrbit.isDragging) return;
+        const dx = e.clientX - camOrbit.prevX;
+        const dy = e.clientY - camOrbit.prevY;
+        camOrbit.prevX = e.clientX;
+        camOrbit.prevY = e.clientY;
+
+        camOrbit.theta -= dx * 0.007;
+        camOrbit.phi = Math.max(0.2, Math.min(Math.PI - 0.2, camOrbit.phi - dy * 0.007));
+        updateCameraPosition();
+      });
+
+      window.addEventListener('mouseup', () => {
+        camOrbit.isDragging = false;
+      });
+
+      dom.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        camOrbit.radius = Math.max(5.5, Math.min(28, camOrbit.radius + e.deltaY * 0.01));
+        updateCameraPosition();
+      }, { passive: false });
+
+      let prevTouchDist = null;
+      dom.addEventListener('touchstart', (e) => {
+        if (e.touches.length === 1) {
+          camOrbit.isDragging = true;
+          camOrbit.prevX = e.touches[0].clientX;
+          camOrbit.prevY = e.touches[0].clientY;
+        } else if (e.touches.length === 2) {
+          const dx = e.touches[0].clientX - e.touches[1].clientX;
+          const dy = e.touches[0].clientY - e.touches[1].clientY;
+          prevTouchDist = Math.hypot(dx, dy);
+        }
+      }, { passive: true });
+
+      dom.addEventListener('touchmove', (e) => {
+        if (e.touches.length === 1 && camOrbit.isDragging) {
+          const dx = e.touches[0].clientX - camOrbit.prevX;
+          const dy = e.touches[0].clientY - camOrbit.prevY;
+          camOrbit.prevX = e.touches[0].clientX;
+          camOrbit.prevY = e.touches[0].clientY;
+          camOrbit.theta -= dx * 0.008;
+          camOrbit.phi = Math.max(0.2, Math.min(Math.PI - 0.2, camOrbit.phi - dy * 0.008));
+          updateCameraPosition();
+        } else if (e.touches.length === 2 && prevTouchDist !== null) {
+          const dx = e.touches[0].clientX - e.touches[1].clientX;
+          const dy = e.touches[0].clientY - e.touches[1].clientY;
+          const dist = Math.hypot(dx, dy);
+          camOrbit.radius = Math.max(5.5, Math.min(28, camOrbit.radius - (dist - prevTouchDist) * 0.03));
+          prevTouchDist = dist;
+          updateCameraPosition();
+        }
+      }, { passive: true });
+
+      dom.addEventListener('touchend', () => {
+        camOrbit.isDragging = false;
+        prevTouchDist = null;
+      });
+    }
+
+    function onWindowResize() {
+      if (!renderer || !camera) return;
+      const width = webglContainer.clientWidth;
+      const height = webglContainer.clientHeight;
+      camera.aspect = width / height;
+      camera.updateProjectionMatrix();
+      renderer.setSize(width, height);
+    }
+
+    function clearGroup(group) {
+      while (group.children.length > 0) {
+        const child = group.children[0];
+        if (child.geometry) child.geometry.dispose();
+        if (child.material) child.material.dispose();
+        group.remove(child);
+      }
+    }
+
+    function rebuild3DLattice() {
+      clearGroup(latticeGroup);
+      clearGroup(trajectoryGroup);
+
+      // 1. N-EDO pitch-class helix
+      const nodeGeom = new THREE.SphereGeometry(0.11, 14, 14);
+      for (let step = 0; step < state.edo; step++) {
+        const angle = (step / state.edo) * Math.PI * 2;
+        const ji = getNearestJI(step, state.edo, state.primeLimit);
+        const isConsonant = Math.abs(ji.errorCents) < 16;
+
+        const x = Math.cos(angle) * 4.2;
+        const z = Math.sin(angle) * 4.2;
+        const y = ((step / state.edo) - 0.5) * 3.0;
+
+        const mat = new THREE.MeshStandardMaterial({
+          color: isConsonant ? 0x38bdf8 : 0x334155,
+          emissive: isConsonant ? 0x0ea5e9 : 0x000000,
+          emissiveIntensity: isConsonant ? 0.35 : 0,
+          roughness: 0.4,
+        });
+        const mesh = new THREE.Mesh(nodeGeom, mat);
+        mesh.position.set(x, y, z);
+        latticeGroup.add(mesh);
+      }
+
+      // 2. Progression trajectory & individual voice trails
+      if (state.progression.length > 0) {
+        const points = state.progression.map(ch => new THREE.Vector3(ch.coords.x, ch.coords.y, ch.coords.z));
+
+        if (points.length > 1) {
+          const lineGeom = new THREE.BufferGeometry().setFromPoints(points);
+          const lineMat = new THREE.LineBasicMaterial({ color: 0xf59e0b, transparent: true, opacity: 0.7 });
+          trajectoryGroup.add(new THREE.Line(lineGeom, lineMat));
+        }
+
+        const wpGeom = new THREE.SphereGeometry(0.17, 16, 16);
+        points.forEach((pt, idx) => {
+          const mat = new THREE.MeshStandardMaterial({
+            color: idx === 0 ? 0x10b981 : 0x818cf8,
+            emissive: idx === 0 ? 0x059669 : 0x4f46e5,
+            emissiveIntensity: 0.5,
+          });
+          const mesh = new THREE.Mesh(wpGeom, mat);
+          mesh.position.copy(pt);
+          trajectoryGroup.add(mesh);
+        });
+      }
+
+      updateActiveChord3D();
+    }
+
+    function updateActiveChord3D() {
+      clearGroup(activeChordGroup);
+      dynamicLabels = [];
+      pulsingNodes = [];
+
+      const chord = state.progression[state.activeIndex];
+      if (!chord) return;
+
+      const rootPos = new THREE.Vector3(chord.coords.x, chord.coords.y, chord.coords.z);
+
+      // Primary Root Diamond
+      const rootGeom = new THREE.OctahedronGeometry(0.42, 0);
+      const rootMat = new THREE.MeshStandardMaterial({
+        color: 0xf59e0b,
+        emissive: 0xd97706,
+        emissiveIntensity: 0.85,
+        roughness: 0.2,
+      });
+      const rootMesh = new THREE.Mesh(rootGeom, rootMat);
+      rootMesh.position.copy(rootPos);
+      activeChordGroup.add(rootMesh);
+
+      pulsingNodes.push({
+        mesh: rootMesh,
+        beatHz: Math.max(0.5, Math.min(12, chord.primaryBeatHz || 2.0)),
+        baseScale: 1.0,
+        isDiamond: true,
+      });
+
+      dynamicLabels.push({
+        pos: rootPos.clone().add(new THREE.Vector3(0, 0.55, 0)),
+        text: `Root 1: Step ${chord.effRootPC} (${chord.effRootFreq.toFixed(1)}Hz)`,
+        color: '#fbbf24',
+      });
+
+      // Competing Virtual Roots in Multi-Root Constellation (Free Harmolodic feature)
+      const secRoots = (chord.rootConstellation || []).filter(r => !r.isPrimary);
+      secRoots.forEach((sr, idx) => {
+        const angle = (sr.pc / state.edo) * Math.PI * 2;
+        const secPos = new THREE.Vector3(Math.cos(angle) * 2.3, 1.4 - idx * 0.7, Math.sin(angle) * 2.3);
+        const secGeom = new THREE.OctahedronGeometry(0.30, 0);
+        const secMat = new THREE.MeshStandardMaterial({
+          color: 0xf472b6,
+          emissive: 0xdb2777,
+          emissiveIntensity: 0.8,
+        });
+        const secMesh = new THREE.Mesh(secGeom, secMat);
+        secMesh.position.copy(secPos);
+        activeChordGroup.add(secMesh);
+
+        pulsingNodes.push({
+          mesh: secMesh,
+          beatHz: Math.max(0.5, Math.min(12, chord.primaryBeatHz || 2.0)),
+          baseScale: 0.9,
+          isDiamond: true,
+        });
+
+        // Bridge line connecting competing roots
+        const bridgeGeom = new THREE.BufferGeometry().setFromPoints([rootPos, secPos]);
+        const bridgeMat = new THREE.LineBasicMaterial({ color: 0xf472b6, transparent: true, opacity: 0.65 });
+        activeChordGroup.add(new THREE.Line(bridgeGeom, bridgeMat));
+
+        dynamicLabels.push({
+          pos: secPos.clone().add(new THREE.Vector3(0, 0.42, 0)),
+          text: `Root ${idx + 2}: Step ${sr.pc} (${Math.round(sr.weight * 100)}%)`,
+          color: '#f9a8d4',
+        });
+      });
+
+      // Active Voices (Drones highlighted in amber/emerald)
+      const toneGeom = new THREE.SphereGeometry(0.28, 20, 20);
+      chord.voices.forEach((v) => {
+        const angle = (v.pitchClass / state.edo) * Math.PI * 2;
+        const yVoice = ((v.step - state.edo * 0.5) / state.edo) * 4.5;
+        const pos = new THREE.Vector3(Math.cos(angle) * 4.2, yVoice, Math.sin(angle) * 4.2);
+
+        const toneMat = new THREE.MeshStandardMaterial({
+          color: v.isDrone ? 0xfbbf24 : 0x10b981,
+          emissive: v.isDrone ? 0xb45309 : 0x059669,
+          emissiveIntensity: 0.75,
+        });
+        const toneMesh = new THREE.Mesh(toneGeom, toneMat);
+        toneMesh.position.copy(pos);
+        activeChordGroup.add(toneMesh);
+
+        pulsingNodes.push({
+          mesh: toneMesh,
+          beatHz: Math.max(0.5, Math.min(12, chord.primaryBeatHz || 1.5)),
+          baseScale: 1.0,
+          isDiamond: false,
+        });
+
+        const lineGeom = new THREE.BufferGeometry().setFromPoints([rootPos, pos]);
+        const lineMat = new THREE.LineBasicMaterial({ color: v.isDrone ? 0xfbbf24 : 0x34d399, transparent: true, opacity: 0.45 });
+        activeChordGroup.add(new THREE.Line(lineGeom, lineMat));
+
+        dynamicLabels.push({
+          pos: pos.clone().add(new THREE.Vector3(0, 0.38, 0)),
+          text: `${v.isDrone ? 'DRONE ' : ''}Step ${v.step} (${v.freq.toFixed(1)}Hz)`,
+          color: v.isDrone ? '#fde68a' : '#6ee7b7',
+        });
+      });
+
+      // Candidate Combination Tones
+      const ptGeom = new THREE.TetrahedronGeometry(0.22, 0);
+      (chord.combinationCandidates || []).slice(0, 3).forEach((ct, i) => {
+        const angle = (ct.pc / state.edo) * Math.PI * 2;
+        const pos = new THREE.Vector3(Math.cos(angle) * 2.4, -2.5 - i * 0.35, Math.sin(angle) * 2.4);
+        const ptMat = new THREE.MeshStandardMaterial({
+          color: 0xc084fc,
+          emissive: 0x9333ea,
+          emissiveIntensity: 0.8,
+        });
+        const ptMesh = new THREE.Mesh(ptGeom, ptMat);
+        ptMesh.position.copy(pos);
+        activeChordGroup.add(ptMesh);
+
+        dynamicLabels.push({
+          pos: pos.clone().add(new THREE.Vector3(0, 0.32, 0)),
+          text: `${ct.type}: ${ct.freq.toFixed(1)}Hz (~pc ${ct.pc})`,
+          color: '#d8b4fe',
+        });
+      });
+    }
+
+    function updateProjectedLabels() {
+      if (!state.showLabels) {
+        labelsOverlay.innerHTML = '';
+        return;
+      }
+      const width = webglContainer.clientWidth;
+      const height = webglContainer.clientHeight;
+      let html = '';
+
+      for (const lbl of dynamicLabels) {
+        const projected = lbl.pos.clone().project(camera);
+        if (projected.z > 1) continue;
+        const x = (projected.x * 0.5 + 0.5) * width;
+        const y = (-projected.y * 0.5 + 0.5) * height;
+        if (x < 0 || x > width || y < 0 || y > height) continue;
+
+        html += `<div style="position:absolute; left:${x.toFixed(0)}px; top:${y.toFixed(0)}px; transform:translate(-50%,-100%); color:${lbl.color};" class="px-1.5 py-0.5 rounded bg-slate-950/85 border border-slate-800 text-[10px] font-mono whitespace-nowrap shadow">${lbl.text}</div>`;
+      }
+      labelsOverlay.innerHTML = html;
+    }
+
+    function animate(nowMs) {
+      requestAnimationFrame(animate);
+      const timeSec = nowMs * 0.001;
+
+      for (const item of pulsingNodes) {
+        const pulse = 1 + 0.24 * Math.sin(2 * Math.PI * item.beatHz * timeSec);
+        item.mesh.scale.setScalar(item.baseScale * pulse);
+        if (item.isDiamond) {
+          item.mesh.rotation.y = timeSec * 1.1;
+        }
+      }
+
+      if (renderer && scene && camera) {
+        renderer.render(scene, camera);
+        updateProjectedLabels();
+      }
+      drawBeatOscilloscope(timeSec);
+    }
+
+    // ---------------------------------------------------------------------------
+    // 6. UI BINDING, TIMELINE & INSPECTOR UPDATES
+    // ---------------------------------------------------------------------------
+
+    function renderSeedStepGrid() {
+      const grid = document.getElementById('seed-step-grid');
+      grid.innerHTML = '';
+      for (let s = 0; s <= Math.round(state.edo * 1.35); s++) {
+        const isSelected = state.seedSteps.includes(s);
+        const btn = document.createElement('button');
+        btn.textContent = s;
+        btn.className = isSelected
+          ? 'px-2 py-1 rounded text-[11px] font-mono font-semibold bg-emerald-500/30 border border-emerald-400 text-emerald-200 transition'
+          : 'px-2 py-1 rounded text-[11px] font-mono bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-400 transition';
+        btn.onclick = () => {
+          if (state.seedSteps.includes(s)) {
+            if (state.seedSteps.length > 2) {
+              state.seedSteps = state.seedSteps.filter(x => x !== s);
+            } else {
+              showToast('At least 2 seed voices required.');
+            }
+          } else {
+            state.seedSteps.push(s);
+            state.seedSteps.sort((a, b) => a - b);
+          }
+          renderSeedStepGrid();
+          updateSeedSummary();
+        };
+        grid.appendChild(btn);
+      }
+      updateSeedSummary();
+    }
+
+    function updateSeedSummary() {
+      document.getElementById('seed-summary').textContent = `[${state.seedSteps.join(', ')}]`;
+      const stepCents = 1200 / state.edo;
+      document.getElementById('step-size-readout').textContent = `${stepCents.toFixed(2)} ¢/step`;
+      document.getElementById('badge-edo').textContent = `${state.edo}-EDO`;
+      document.getElementById('target-beat-readout').textContent = `Grid: ${getTargetBeatHz().toFixed(2)} Hz`;
+      renderTemperamentDiagnostics();
+    }
+
+    function renderTemperamentDiagnostics() {
+      const diag = getTemperamentDiagnostics(state.edo);
+      const lastChord = state.progression[state.progression.length - 1];
+      const finalLedger = lastChord ? lastChord.commaLedger : 0;
+
+      document.getElementById('diag-fifth-cycle').textContent = `Cycle L=${diag.cycleLen}`;
+      document.getElementById('diag-temperament-box').innerHTML = `
+        <div class="flex justify-between">
+          <span class="text-slate-400">Fifth g₃=${diag.g3} (gcd=${diag.gcdFifth}):</span>
+          <span class="text-cyan-300">${diag.numCycles} cycle${diag.numCycles > 1 ? 's' : ''} × ${diag.cycleLen}</span>
+        </div>
+        <div class="flex justify-between">
+          <span class="text-slate-400">Syntonic 4g₃−2N−g₅:</span>
+          <span class="${diag.syntonicSteps === 0 ? 'text-emerald-300' : 'text-amber-300'}">${diag.syntonicSteps} step${Math.abs(diag.syntonicSteps) === 1 ? '' : 's'}</span>
+        </div>
+        <div class="flex justify-between">
+          <span class="text-slate-400">Pythagorean 12g₃−7N:</span>
+          <span class="text-slate-200">${diag.pythSteps} steps (${diag.fifthErrCents >= 0 ? '+' : ''}${diag.fifthErrCents.toFixed(2)}¢/5th)</span>
+        </div>
+        <div class="flex justify-between border-t border-borderline/60 pt-1">
+          <span class="text-slate-400">Path JI Comma Ledger:</span>
+          <span class="text-rose-300">${finalLedger >= 0 ? '+' : ''}${finalLedger.toFixed(2)} ¢</span>
+        </div>
+      `;
+    }
+
+    function autoHarmonicSeed() {
+      const s = (ratio) => Math.round(state.edo * Math.log2(ratio));
+      const newSeed = state.harmonicArchitecture === 'harmolodic'
+        ? [0, s(3 / 2), s(7 / 4), state.edo + s(9 / 8)]
+        : [0, s(5 / 4), s(3 / 2), s(7 / 4)];
+      state.seedSteps = [...new Set(newSeed)].sort((a, b) => a - b);
+      renderSeedStepGrid();
+    }
+
+    function renderProgressionTimeline() {
+      const container = document.getElementById('progression-timeline');
+      container.innerHTML = '';
+
+      state.progression.forEach((chord, idx) => {
+        const isActive = idx === state.activeIndex;
+        const card = document.createElement('button');
+        const rootsBadge = (chord.rootConstellation || []).map(r => r.pc).join('/');
+        card.className = isActive
+          ? 'min-w-[158px] text-left p-2.5 rounded-xl bg-amber-500/15 border-2 border-amber-400 shadow-lg shadow-amber-500/10 transition shrink-0'
+          : 'min-w-[158px] text-left p-2.5 rounded-xl bg-card hover:bg-slate-800/90 border border-borderline transition shrink-0';
+
+        card.innerHTML = `
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-[10px] font-mono uppercase ${isActive ? 'text-amber-300 font-bold' : 'text-slate-400'}">Event ${idx + 1} • ${(chord.durationSec || 2).toFixed(1)}s</span>
+            <span class="text-[10px] font-mono px-1.5 py-0.2 rounded bg-slate-950/80 text-pink-300">R:${rootsBadge}</span>
+          </div>
+          <div class="text-xs font-mono font-semibold text-slate-100 truncate">[${chord.steps.join(', ')}]</div>
+          <div class="flex items-center justify-between mt-1.5 text-[10px] font-mono">
+            <span class="text-emerald-400">Δf ${chord.primaryBeatHz.toFixed(1)}Hz</span>
+            <span class="text-slate-400">${chord.score.toFixed(0)}pts</span>
+          </div>
+        `;
+        card.onclick = () => {
+          selectProgressionChord(idx, true);
+        };
+        container.appendChild(card);
+      });
+    }
+
+    function selectProgressionChord(idx, triggerAudio = false) {
+      if (!state.progression[idx]) return;
+      state.activeIndex = idx;
+      const chord = state.progression[idx];
+
+      renderProgressionTimeline();
+      updateActiveChord3D();
+
+      document.getElementById('osc-beat-hz').textContent = `Δf: ${chord.primaryBeatHz.toFixed(2)} Hz • ${(chord.durationSec || 2).toFixed(2)}s`;
+
+      document.getElementById('insp-chord-title').textContent = `Event ${idx + 1} / ${state.progression.length} • ${chord.templateName || ''}`;
+      document.getElementById('insp-score-badge').textContent = `Field: ${chord.score.toFixed(1)}`;
+      document.getElementById('insp-breath-dur').textContent = `Breath: ${(chord.durationSec || 2).toFixed(2)}s`;
+
+      // Multi-Root Constellation Chips
+      const constBox = document.getElementById('insp-root-constellation');
+      constBox.innerHTML = (chord.rootConstellation || []).map((r, rIdx) => `
+        <span class="px-2 py-0.5 rounded text-[11px] font-mono ${rIdx === 0 ? 'bg-amber-500/25 border border-amber-400/50 text-amber-200 font-semibold' : 'bg-pink-500/20 border border-pink-400/40 text-pink-200'}">
+          ${rIdx === 0 ? '★ ' : '◇ '}Step ${r.pc} (${r.freq.toFixed(1)}Hz · ${Math.round(r.weight * 100)}%)
+        </span>
+      `).join('');
+
+      document.getElementById('insp-ambiguity').textContent = `${chord.ambiguity >= 0.7 ? 'Polymodal' : chord.ambiguity >= 0.45 ? 'Bimodal' : 'Unitary'} (${chord.ambiguity.toFixed(2)})`;
+      document.getElementById('insp-comma-ledger').textContent = `${chord.commaLedger >= 0 ? '+' : ''}${chord.commaLedger.toFixed(2)} ¢`;
+      document.getElementById('insp-rationale').textContent = chord.rationale;
+
+      // Voices Table with Trajectory Deltas
+      const tbody = document.getElementById('insp-voices-table');
+      tbody.innerHTML = chord.voices.map((v, i) => {
+        const deltaTag = v.isDrone
+          ? '<span class="text-amber-300">[DRONE]</span>'
+          : `<span class="${v.stepDelta > 0 ? 'text-emerald-300' : v.stepDelta < 0 ? 'text-rose-300' : 'text-slate-400'}">(${v.stepDelta >= 0 ? '+' : ''}${v.stepDelta})</span>`;
+        return `
+          <tr>
+            <td class="py-1 pr-2 ${v.isDrone ? 'text-amber-300 font-semibold' : 'text-cyan-300'}">L${i + 1}</td>
+            <td class="py-1 px-2">${v.step} ${deltaTag}</td>
+            <td class="py-1 px-2">${v.freq.toFixed(1)}</td>
+            <td class="py-1 pl-2 text-slate-300">${v.jiLabel} <span class="text-slate-500">(${v.jiError >= 0 ? '+' : ''}${v.jiError.toFixed(1)}¢)</span></td>
+          </tr>
+        `;
+      }).join('');
+
+      // Pairwise Inter-tone Beating, Critical-Bandwidth Roughness & Combination Tones
+      const beatsList = document.getElementById('insp-beats-list');
+      beatsList.innerHTML = chord.pairs.map(p => {
+        let badgeClass = 'bg-slate-800 text-slate-300 border-slate-700';
+        let label = `CLEAN (CB ${(p.pairRoughness).toFixed(2)})`;
+        if (p.regime === 'rhythm') {
+          badgeClass = 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30';
+          label = `BREATH (${(1 / Math.max(0.1, p.df)).toFixed(2)}s)`;
+        } else if (p.regime === 'roughness') {
+          badgeClass = 'bg-rose-500/15 text-rose-300 border-rose-500/30';
+          label = `ROUGHNESS (${p.pairRoughness.toFixed(2)})`;
+        } else if (p.regime === 'combination') {
+          badgeClass = 'bg-amber-500/15 text-amber-300 border-amber-500/30';
+          label = `CT f₂−f₁ (~Step ${p.diffPC})`;
+        }
+
+        const cubicTag = p.cubicInfo
+          ? ` • 2f₁−f₂=${p.cubicInfo.freq.toFixed(1)}Hz (~pc ${p.cubicInfo.pc})`
+          : '';
+
+        return `
+          <div class="p-2 rounded-lg bg-slate-950/80 border border-borderline/70 flex items-center justify-between gap-2 text-[11px] font-mono">
+            <div>
+              <div class="text-slate-200">L${p.v1 + 1}–L${p.v2 + 1} <span class="text-slate-500">(${p.jiLabel})</span></div>
+              <div class="text-[10px] text-slate-400">f₂−f₁ = <strong class="text-slate-100">${p.df.toFixed(2)} Hz</strong>${cubicTag}</div>
+            </div>
+            <span class="px-2 py-0.5 rounded border text-[10px] whitespace-nowrap ${badgeClass}">${label}</span>
+          </div>
+        `;
+      }).join('');
+
+      if (triggerAudio) {
+        playChordSound(chord);
+      }
+    }
+
+    function showToast(msg) {
+      const box = document.getElementById('toast-box');
+      box.textContent = msg;
+      box.classList.remove('opacity-0');
+      clearTimeout(box._timer);
+      box._timer = setTimeout(() => {
+        box.classList.add('opacity-0');
+      }, 2600);
+    }
+
+    // ---------------------------------------------------------------------------
+    // 7. EVENT LISTENERS & BOOTSTRAP
+    // ---------------------------------------------------------------------------
+    function bindUIEvents() {
+      // Harmonic Architecture Switcher (Free Harmolodic vs Root-Centric)
+      const btnHarmolodic = document.getElementById('btn-mode-harmolodic');
+      const btnCentric = document.getElementById('btn-mode-centric');
+      const badgeArch = document.getElementById('badge-architecture');
+      const archHint = document.getElementById('architecture-hint');
+
+      function setHarmonicArchitecture(mode) {
+        state.harmonicArchitecture = mode;
+        const isH = mode === 'harmolodic';
+        btnHarmolodic.className = isH
+          ? 'py-1.5 px-2 rounded-lg text-xs font-mono font-semibold bg-amber-500/25 border border-amber-400 text-amber-200 transition'
+          : 'py-1.5 px-2 rounded-lg text-xs font-mono bg-slate-900 hover:bg-slate-800 border border-borderline text-slate-400 transition';
+        btnCentric.className = !isH
+          ? 'py-1.5 px-2 rounded-lg text-xs font-mono font-semibold bg-cyan-500/25 border border-cyan-400 text-cyan-200 transition'
+          : 'py-1.5 px-2 rounded-lg text-xs font-mono bg-slate-900 hover:bg-slate-800 border border-borderline text-slate-400 transition';
+
+        badgeArch.textContent = isH ? 'FREE HARMOLODIC' : 'ROOT-CENTRIC';
+        archHint.textContent = isH ? 'Poly-Melodic Field' : 'Vertical Root Stack';
+        document.getElementById('label-w-phantom').textContent = isH
+          ? 'Multi-Root Constellation Resonance'
+          : 'Single Root Clarity (R_eff)';
+        document.getElementById('label-w-voice').textContent = isH
+          ? 'Voice Trajectory Independence'
+          : 'Parsimonious Voice Smoothness';
+        generateProgression();
+      }
+
+      btnHarmolodic.addEventListener('click', () => setHarmonicArchitecture('harmolodic'));
+      btnCentric.addEventListener('click', () => setHarmonicArchitecture('centric'));
+
+      document.getElementById('select-drone').addEventListener('change', (e) => {
+        state.droneMode = e.target.value;
+        generateProgression();
+      });
+
+      document.getElementById('select-trajectory-style').addEventListener('change', (e) => {
+        state.trajectoryStyle = e.target.value;
+        generateProgression();
+      });
+
+      document.getElementById('select-groove').addEventListener('change', (e) => {
+        state.groovePreset = e.target.value;
+        generateProgression();
+      });
+
+      document.getElementById('btn-clear-prog').addEventListener('click', () => {
+        if (state.progression.length > 0) {
+          state.progression = [state.progression[0]];
+          state.activeIndex = 0;
+          renderTemperamentDiagnostics();
+          renderProgressionTimeline();
+          selectProgressionChord(0, true);
+          rebuild3DLattice();
+          showToast('Reset to seed event — pick chords from SVM groups below');
+        }
+      });
+
+      const btnElastic = document.getElementById('btn-elastic-time');
+      btnElastic.addEventListener('click', () => {
+        state.elasticTiming = !state.elasticTiming;
+        btnElastic.textContent = state.elasticTiming ? 'ELASTIC: ON' : 'ELASTIC: OFF';
+        btnElastic.className = state.elasticTiming
+          ? 'px-2.5 py-1 rounded-md text-[11px] font-mono bg-emerald-500/20 border border-emerald-400/50 text-emerald-200'
+          : 'px-2.5 py-1 rounded-md text-[11px] font-mono bg-slate-900 border border-borderline text-slate-400';
+        generateProgression();
+      });
+
+      // EDO Preset Buttons
+      document.querySelectorAll('.edo-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          setEDO(parseInt(btn.dataset.edo, 10));
+        });
+      });
+
+      document.getElementById('slider-edo').addEventListener('input', (e) => {
+        setEDO(parseInt(e.target.value, 10));
+      });
+
+      function setEDO(val) {
+        state.edo = val;
+        document.getElementById('slider-edo').value = val;
+        document.getElementById('val-edo').textContent = val;
+        document.querySelectorAll('.edo-btn').forEach(b => {
+          const active = parseInt(b.dataset.edo, 10) === val;
+          b.className = active
+            ? 'edo-btn py-1 rounded-md text-xs font-mono bg-cyan-500/25 border border-cyan-400 text-cyan-200 font-semibold'
+            : 'edo-btn py-1 rounded-md text-xs font-mono bg-slate-800/80 hover:bg-slate-700 border border-slate-700 text-slate-300';
+        });
+        autoHarmonicSeed();
+        generateProgression();
+      }
+
+      document.getElementById('select-base-freq').addEventListener('change', (e) => {
+        state.baseFreq = parseFloat(e.target.value);
+        generateProgression();
+      });
+
+      document.getElementById('select-prime-limit').addEventListener('change', (e) => {
+        state.primeLimit = parseInt(e.target.value, 10);
+        autoHarmonicSeed();
+        generateProgression();
+      });
+
+      const selectTimbre = document.getElementById('select-timbre');
+      const inputCustomPartials = document.getElementById('input-custom-partials');
+      const spectrumTag = document.getElementById('spectrum-mode-tag');
+
+      selectTimbre.addEventListener('change', (e) => {
+        state.timbrePreset = e.target.value;
+        if (state.timbrePreset === 'custom') {
+          inputCustomPartials.classList.remove('hidden');
+          state.partials = parseCustomPartials(inputCustomPartials.value);
+          spectrumTag.textContent = `${state.partials.length} custom partials`;
+        } else {
+          inputCustomPartials.classList.add('hidden');
+          state.partials = TIMBRE_PRESETS[state.timbrePreset];
+          spectrumTag.textContent = `${state.partials.length} partials`;
+        }
+        generateProgression();
+      });
+
+      inputCustomPartials.addEventListener('change', (e) => {
+        state.partials = parseCustomPartials(e.target.value);
+        spectrumTag.textContent = `${state.partials.length} custom partials`;
+        generateProgression();
+      });
+
+      document.getElementById('select-prog-len').addEventListener('change', (e) => {
+        state.progLength = parseInt(e.target.value, 10);
+        generateProgression();
+      });
+
+      document.getElementById('btn-seed-preset').addEventListener('click', () => {
+        autoHarmonicSeed();
+        generateProgression();
+      });
+
+      document.getElementById('slider-bpm').addEventListener('input', (e) => {
+        state.bpm = parseInt(e.target.value, 10);
+        document.getElementById('val-bpm').textContent = `${state.bpm} BPM`;
+        updateSeedSummary();
+      });
+
+      document.getElementById('select-meter').addEventListener('change', (e) => {
+        state.meter = e.target.value;
+        generateProgression();
+      });
+
+      document.getElementById('select-subdiv').addEventListener('change', (e) => {
+        state.subdiv = parseInt(e.target.value, 10);
+        updateSeedSummary();
+        generateProgression();
+      });
+
+      const bindWeight = (id, key, valId) => {
+        document.getElementById(id).addEventListener('input', (e) => {
+          const v = parseFloat(e.target.value);
+          state.weights[key] = v;
+          document.getElementById(valId).textContent = v.toFixed(2);
+        });
+      };
+      bindWeight('w-prime', 'prime', 'w-prime-val');
+      bindWeight('w-phantom', 'phantom', 'w-phantom-val');
+      bindWeight('w-rhythm', 'rhythm', 'w-rhythm-val');
+      bindWeight('w-voice', 'voice', 'w-voice-val');
+      bindWeight('w-rough', 'rough', 'w-rough-val');
+
+      document.getElementById('btn-reset-weights').addEventListener('click', () => {
+        state.weights = { prime: 0.85, phantom: 0.90, rhythm: 0.75, voice: 0.80, rough: 0.70 };
+        document.getElementById('w-prime').value = 0.85; document.getElementById('w-prime-val').textContent = '0.85';
+        document.getElementById('w-phantom').value = 0.90; document.getElementById('w-phantom-val').textContent = '0.90';
+        document.getElementById('w-rhythm').value = 0.75; document.getElementById('w-rhythm-val').textContent = '0.75';
+        document.getElementById('w-voice').value = 0.80; document.getElementById('w-voice-val').textContent = '0.80';
+        document.getElementById('w-rough').value = 0.70; document.getElementById('w-rough-val').textContent = '0.70';
+        generateProgression();
+      });
+
+      const btnComma = document.getElementById('btn-comma-mode');
+      btnComma.addEventListener('click', () => {
+        state.commaMode = state.commaMode === 'lock' ? 'spiral' : 'lock';
+        btnComma.textContent = state.commaMode === 'lock' ? 'COMMA-LOCK' : 'OPEN SPIRAL';
+        generateProgression();
+      });
+
+      document.getElementById('btn-generate-top').addEventListener('click', () => {
+        generateProgression();
+        if (!state.isPlaying) {
+          playChordSound(state.progression[0]);
+        }
+      });
+
+      document.getElementById('btn-play').addEventListener('click', () => {
+        if (state.isPlaying) stopPlayback();
+        else startPlayback();
+      });
+
+      document.getElementById('btn-prev').addEventListener('click', () => {
+        const prev = (state.activeIndex - 1 + state.progression.length) % state.progression.length;
+        selectProgressionChord(prev, true);
+      });
+
+      document.getElementById('btn-next').addEventListener('click', () => {
+        const next = (state.activeIndex + 1) % state.progression.length;
+        selectProgressionChord(next, true);
+      });
+
+      const btnLoop = document.getElementById('btn-loop');
+      btnLoop.addEventListener('click', () => {
+        state.loop = !state.loop;
+        btnLoop.textContent = state.loop ? 'LOOP: ON' : 'LOOP: OFF';
+        btnLoop.className = state.loop
+          ? 'px-2.5 py-1.5 rounded-lg bg-cyan-500/20 border border-cyan-400/40 text-cyan-300 text-xs font-mono transition'
+          : 'px-2.5 py-1.5 rounded-lg bg-card border border-borderline text-slate-400 text-xs font-mono transition';
+      });
+
+      const btnPhantom = document.getElementById('btn-audition-phantom');
+      btnPhantom.addEventListener('click', () => {
+        state.auditionPhantom = !state.auditionPhantom;
+        const dot = document.getElementById('dot-phantom');
+        if (state.auditionPhantom) {
+          btnPhantom.className = 'px-2.5 py-1.5 rounded-lg bg-amber-500/20 border border-amber-400/50 text-amber-200 text-xs font-mono transition flex items-center gap-1.5';
+          btnPhantom.lastElementChild.textContent = 'Constellation Sub: ON';
+          dot.className = 'w-2 h-2 rounded-full bg-amber-400 shadow-[0_0_6px_#fbbf24]';
+        } else {
+          btnPhantom.className = 'px-2.5 py-1.5 rounded-lg bg-card hover:bg-slate-800 border border-borderline text-slate-400 text-xs font-mono transition flex items-center gap-1.5';
+          btnPhantom.lastElementChild.textContent = 'Constellation Sub: OFF';
+          dot.className = 'w-2 h-2 rounded-full bg-amber-400/40';
+        }
+        playChordSound(state.progression[state.activeIndex]);
+      });
+
+      document.getElementById('btn-toggle-labels').addEventListener('click', (e) => {
+        state.showLabels = !state.showLabels;
+        e.target.textContent = state.showLabels ? 'Labels: ON' : 'Labels: OFF';
+      });
+
+      document.getElementById('btn-reset-cam').addEventListener('click', () => {
+        camOrbit.theta = 0.68;
+        camOrbit.phi = 1.05;
+        camOrbit.radius = 13.5;
+        camOrbit.target.set(0, 0, 0);
+        updateCameraPosition();
+      });
+    }
+
+    window.onload = function () {
+      initThreeJS();
+      bindUIEvents();
+      autoHarmonicSeed();
+      generateProgression();
+      requestAnimationFrame(animate);
+    };
+  </script>
+</body>
+</html>
